@@ -113,15 +113,20 @@ public class DebrisBurst : MonoBehaviour
     /// Throw the pieces away from a blow. Pass the direction the hit pushed in - the same
     /// vector the knockback uses - or <see cref="Vector2.zero"/> for an even scatter.
     /// </summary>
-    public void Play(Vector2 away)
+    public void Play(Vector2 away) => PlayAt(transform.position, away);
+
+    /// <summary>
+    /// Throw the pieces from a point other than where the burst sits - the lip of a ledge
+    /// the Pepper landed next to, say. The burst object stays where it is; only the pieces
+    /// start somewhere else, which is all a world-space burst needs.
+    /// </summary>
+    public void PlayAt(Vector2 origin, Vector2 away)
     {
         if (pieces == null || pieces.Length == 0 || positions == null) return;
 
         bool directed = away.sqrMagnitude > 0.0001f;
         float baseAngle = directed ? Mathf.Atan2(away.y, away.x) * Mathf.Rad2Deg : 90f;
         float spread = directed ? spreadDegrees : 180f;
-
-        Vector2 origin = transform.position;
 
         for (int i = 0; i < pieces.Length; i++)
         {

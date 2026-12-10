@@ -46,6 +46,22 @@ public class PlayerMovementFx : MonoBehaviour
     [SerializeField] private float landShakeDuration = 0.12f;
     [SerializeField] private float landShakeMagnitude = 0.06f;
 
+    [Header("Ledge Crumbs")]
+    [Tooltip("Optional. Crumbs knocked off the lip when the Pepper lands close to an edge. " +
+             "Small, but it is the world answering the player - the ground under a landing " +
+             "is not a solid colour, it has bits on it, and some of them go over the side.")]
+    [SerializeField] private DebrisBurst ledgeCrumbs;
+    [Tooltip("The feet. The ground check marker is exactly that.")]
+    [SerializeField] private Transform feet;
+    [SerializeField] private LayerMask groundLayer;
+    [Tooltip("How close to the lip a landing has to be to knock anything off it.")]
+    [SerializeField] private float crumbEdgeDistance = 0.35f;
+    [Tooltip("Below this impact speed nothing is dislodged. A step down disturbs nothing.")]
+    [SerializeField] private float crumbFallSpeed = 2.5f;
+
+    private static readonly float[] EdgeSides = { -1f, 1f };
+    private const float EdgeProbeStep = 0.04f;
+
     private void Awake()
     {
         if (controller == null)
@@ -127,6 +143,10 @@ public class PlayerMovementFx : MonoBehaviour
 
     private void HandleLanded(float fallSpeed)
     {
+        // Its own threshold, lower than the dust's: crumbs going over a lip are a quieter
+        // thing than a puff, and they should answer landings the dust lets pass.
+        KnockCrumbsOffLip(fallSpeed);
+
         if (fallSpeed < dustFallSpeed) return;
 
         Fire(landEffect);
@@ -135,6 +155,32 @@ public class PlayerMovementFx : MonoBehaviour
         if (fallSpeed < heavyFallSpeed || gameFeel == null) return;
 
         gameFeel.TriggerHitImpact(0f, landShakeDuration, landShakeMagnitude, Vector2.down);
+    }
+
+    private void KnockCrumbsOffLip(float fallSpeed)
+    {
+        if (ledgeCrumbs == null || feet == null || groundLayer.value == 0) return;
+        if (fallSpeed < crumbFallSpeed) return;
+
+        // Step outward from the feet, nearest distance first and both sides at each step,
+        // until a short ray down finds no floor: that is the lip, and the nearer of the two
+        // if the Pepper is on something narrow. Rays rather than the floor collider's
+        // bounds, because a tilemap's bounds are the whole map and would find no edge at all.
+        Vector2 origin = feet.position;
+
+        for (float distance = 0f; distance <= crumbEdgeDistance; distance += EdgeProbeStep)
+        {
+            foreach (float side in EdgeSides)
+            {
+                Vector2 probe = origin + new Vector2(side * distance, 0.05f);
+                if (Physics2D.Raycast(probe, Vector2.down, 0.15f, groundLayer)) continue;
+
+                // Half a step back is the last floor there was. Over it they go, mostly down.
+                Vector2 lip = new Vector2(probe.x - side * EdgeProbeStep * 0.5f, origin.y);
+                ledgeCrumbs.PlayAt(lip, new Vector2(side * 0.35f, -1f));
+                return;
+            }
+        }
     }
 
     private void PlayWallJump() => Fire(wallJumpEffect);

@@ -193,6 +193,76 @@ def alert_mark(width, height):
     return image.resize((width, height), Image.LANCZOS)
 
 
+FLY_BODY = (0x26, 0x20, 0x1E, 255)
+FLY_SHINE = (0x5C, 0x52, 0x4C, 255)
+FLY_EYE = (0xB8, 0x2A, 0x22, 255)
+FLY_WING = (0xE8, 0xF0, 0xF4, 150)
+
+
+def fly_frame(width, height, wings_up):
+    """
+    One frame of a kitchen fly, facing right. Two frames, wings up and wings down, swapped
+    fast enough that the eye reads a buzz rather than two poses.
+
+    The red eye is the whole character of it: at this size a fly without one is a black
+    dot, and a black dot drifting about reads as dirt on the screen.
+    """
+    s = SUPERSAMPLE
+    w, h = width * s, height * s
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+
+    # Wings first so the body sits on top of them. Up is tall and narrow, down is flat
+    # and wide - the contrast between the two is what makes the flicker read.
+    if wings_up:
+        draw.ellipse([w * 0.22, h * 0.00, w * 0.52, h * 0.50], fill=FLY_WING)
+        draw.ellipse([w * 0.40, h * 0.04, w * 0.66, h * 0.46], fill=FLY_WING)
+    else:
+        draw.ellipse([w * 0.08, h * 0.30, w * 0.50, h * 0.58], fill=FLY_WING)
+        draw.ellipse([w * 0.34, h * 0.28, w * 0.74, h * 0.54], fill=FLY_WING)
+
+    draw.ellipse([w * 0.12, h * 0.42, w * 0.70, h * 0.96], fill=FLY_BODY)   # abdomen
+    draw.ellipse([w * 0.58, h * 0.40, w * 0.96, h * 0.86], fill=FLY_BODY)   # head
+    draw.ellipse([w * 0.24, h * 0.50, w * 0.40, h * 0.64], fill=FLY_SHINE)  # one light
+    draw.ellipse([w * 0.72, h * 0.44, w * 0.94, h * 0.70], fill=FLY_EYE)
+
+    return image.resize((width, height), Image.LANCZOS)
+
+
+def light_shaft(width, height):
+    """
+    A beam of light falling from above, white so the renderer tints it.
+
+    Narrow at the source and wide at the floor, soft at both edges, strongest just under
+    the top and still a quarter as bright where it meets the floor, with only the last
+    few pixels feathered so the sprite's own bottom edge never shows. A couple of faint streaks run down it, because perfectly even
+    light through a window does not exist; dust and the frame break it up.
+    """
+    image = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    pixels = image.load()
+    centre = (width - 1) / 2.0
+
+    def smooth(edge0, edge1, x):
+        t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
+        return t * t * (3 - 2 * t)
+
+    for y in range(height):
+        v = y / (height - 1)
+        half = _lerp(0.20, 0.50, v) * width
+        # Fades to a quarter, not to nothing: the beam has to arrive on the floor, or it
+        # reads as hanging in mid-air rather than falling from somewhere
+        vertical = smooth(0.0, 0.10, v) * _lerp(1.0, 0.25, v ** 1.2) * (1.0 - smooth(0.92, 1.0, v))
+        for x in range(width):
+            u = abs(x - centre) / half
+            if u >= 1.0:
+                continue
+            edge = 1.0 - smooth(0.45, 1.0, u)
+            streak = 0.86 + 0.14 * math.sin((x - centre) / half * 7.3 + 0.8)
+            pixels[x, y] = (255, 255, 255, int(255 * edge * vertical * streak))
+
+    return image
+
+
 STEAM_LIGHT = (0xF7, 0xF0, 0xE4, 255)
 STEAM_SHADE = (0xD6, 0xC7, 0xB2, 255)
 
@@ -298,6 +368,8 @@ IMPACT_SIZE, IMPACT_FRAMES = 64, 6
 RING_SIZE, RING_FRAMES = 72, 6
 STEAM_SIZE, STEAM_FRAMES = 72, 8
 ALERT_W, ALERT_H = 26, 44
+FLY_W, FLY_H = 14, 11
+SHAFT_W, SHAFT_H = 64, 256
 
 
 def main():
@@ -332,6 +404,15 @@ def main():
     path = os.path.join(IMPACT_OUT, "alert-mark.png")
     alert_mark(ALERT_W, ALERT_H).save(path)
     print(f"  {path}  {ALERT_W}x{ALERT_H}")
+
+    for i, up in enumerate((True, False)):
+        path = os.path.join(AMBIENT_OUT, f"fly-{i + 1}.png")
+        fly_frame(FLY_W, FLY_H, up).save(path)
+    print(f"  {AMBIENT_OUT}/fly-1..2.png  {FLY_W}x{FLY_H}")
+
+    path = os.path.join(AMBIENT_OUT, "light-shaft.png")
+    light_shaft(SHAFT_W, SHAFT_H).save(path)
+    print(f"  {path}  {SHAFT_W}x{SHAFT_H}")
 
 
 if __name__ == "__main__":
