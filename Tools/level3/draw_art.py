@@ -80,15 +80,16 @@ SKY = layout.SKY
 
 @asset("sky", "Sky", SKY["x1"] - SKY["x0"], SKY["y1"] - SKY["y0"], SKY_PPU)
 def sky(c):
-    """The whole sky at its size in the field: evening blue overhead, violet, orange at the
-    hills, and the sun going down behind the Pepper's own plant. The first stars come out to
-    the left, where the Pepper has come from."""
+    """The sky: evening blue overhead, violet, orange at the hills, the first stars, and the sun
+    going down. A far layer that travels almost with the camera, so it is drawn only a little
+    wider than the widest view; the sun sits where layout.py puts it, behind the Pepper's own
+    plant as seen from the way home."""
     horizon = 1.0 - SKY["y0"]
     c.gradient(0, horizon + 3.2, c.w, c.h, SKY_TOP, SKY_MID)
     c.gradient(0, 0, c.w, horizon + 3.3, SKY_MID, SKY_LOW)
     rng = random.Random(11)
-    for _ in range(40):
-        x = rng.uniform(0.3, c.w * 0.55)
+    for _ in range(26):
+        x = rng.uniform(0.3, c.w - 0.3)
         y = rng.uniform(horizon + 3.6, c.h - 0.2)
         r = rng.uniform(0.03, 0.06)
         c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, rng.randint(120, 210)), line=None)

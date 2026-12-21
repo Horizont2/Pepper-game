@@ -67,12 +67,20 @@ def build_backdrop(field):
     and what stands behind the playfield: the apple tree, the water tower, the hive on its
     post, the scarecrow and the Pepper's own plant. No colliders."""
     back = Node("Backdrop", field)
+    # Far layers, each laid out as seen from FAR_ANCHOR and sliding against the camera
     sky = layout.SKY
-    x0, x1 = sky["x0"], sky["x1"]
-    art_node("Sky", back, "sky", x0, x1, sky["y0"], sky["y1"], ORDER["sky"])
-    art_node("Hills", back, "far_hills", x0, x1, -0.2, 2.2, ORDER["hills"])
-    art_node("Farmhouse", back, "farmhouse", 23.0, 26.6, 0.3, 2.9, ORDER["farmhouse"])
-    art_node("PepperRows", back, "crop_rows", x0, x1, -0.05, 1.15, ORDER["crops"])
+    sky_node = art_node("Sky", back, "sky", sky["x0"], sky["x1"], sky["y0"], sky["y1"], ORDER["sky"])
+    scene.parallax(sky_node, sky["factor"], sky["vertical"], anchor=layout.FAR_ANCHOR)
+    hills = layout.HILLS
+    far = Node("FarHills", back, ((hills["x0"] + hills["x1"]) / 2, (hills["y0"] + hills["y1"]) / 2))
+    art_node("Hills", far, "far_hills", hills["x0"], hills["x1"], hills["y0"], hills["y1"], ORDER["hills"])
+    house = layout.FARMHOUSE
+    art_node("Farmhouse", far, "farmhouse", house["x0"], house["x1"], house["y0"], house["y1"], ORDER["farmhouse"])
+    scene.parallax(far, hills["factor"], hills["vertical"], anchor=layout.FAR_ANCHOR)
+
+    # The pepper plants stand at the back of the field itself, so they do not move
+    cb = layout.CAMERA_BOUNDS
+    art_node("PepperRows", back, "crop_rows", cb["x0"], cb["x1"], -0.05, 1.15, ORDER["crops"])
 
     tree = Node("AppleTree", back, ((layout.TREE["crown_x0"] + layout.TREE["crown_x1"]) / 2, 3.2))
     t = layout.TREE

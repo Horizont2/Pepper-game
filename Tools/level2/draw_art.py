@@ -78,13 +78,14 @@ SKY = layout.SKY
 @asset("sky", "Sky", SKY["x1"] - SKY["x0"], SKY["y1"] - SKY["y0"], SKY_PPU)
 def sky(c):
     """The dusk where the houses stop: peach at the rooftops, lilac, then evening blue with a
-    first few stars. Drawn at the size it stands in the street, so the moon is round and sits
-    over the truck."""
-    c.gradient(0, 4.5, c.w, c.h, SKY_TOP, SKY_MID)
-    c.gradient(0, 0, c.w, 4.6, SKY_MID, SKY_LOW)
+    first few stars. A far layer, drawn at the size it stands in the street so the moon is
+    round; the moon is where the layer puts it over the truck."""
+    base = -SKY["y0"]               # the picture's y of the street's y = 0
+    c.gradient(0, base + 4.5, c.w, c.h, SKY_TOP, SKY_MID)
+    c.gradient(0, 0, c.w, base + 4.6, SKY_MID, SKY_LOW)
     rng = random.Random(4)
-    for _ in range(34):
-        x, y = rng.uniform(0.3, c.w - 0.3), rng.uniform(6.2, c.h - 0.3)
+    for _ in range(12):
+        x, y = rng.uniform(0.3, c.w - 0.3), rng.uniform(base + 6.2, c.h - 0.3)
         r = rng.uniform(0.035, 0.065)
         c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, rng.randint(150, 220)), line=None)
     mx, my = layout.MOON[0] - SKY["x0"], layout.MOON[1] - SKY["y0"]
@@ -94,7 +95,7 @@ def sky(c):
         c.ellipse(mx + dx - r, my + dy - r, mx + dx + r, my + dy + r, fill="#F1E2BE", line=None)
 
 
-@asset("far_city", "Sky", 16.0, 5.0, BACK_PPU, mode="tile")
+@asset("far_city", "Sky", layout.FAR_TOWN["x1"] - layout.FAR_TOWN["x0"], 5.0, BACK_PPU, mode="tile")
 def far_city(c):
     """Rooftops and chimneys far off, a few windows lit. Clear above, so the sky shows."""
     rng = random.Random(9)

@@ -131,9 +131,27 @@ REVEAL_ZONE = dict(x0=57.4, x1=59.0, y0=3.6, y1=4.4)
 REVEAL_CAMERA = dict(ortho_size=4.0, screen_x=-0.4, aspect=16 / 9)
 CAMERA_BOUNDS = dict(x0=-5.0, x1=72.0, y0=GROUND, y1=7.0)
 
-# --- Backdrop -----------------------------------------------------------------------------
-SKY = dict(x0=-5.0, x1=72.0, y0=GROUND, y1=7.2)
-SUN = (70.6, 2.0)           # setting behind the plant: home is where the light is
+FOLLOW_CAMERA = dict(ortho_size=2.0, aspect=16 / 9)    # the Main Camera's usual view
+
+# --- Far layers ---------------------------------------------------------------------------
+# The sky and the hills are parallax layers (ParallaxLayer, anchored). Each is laid out as it
+# looks with the camera at FAR_ANCHOR, and slides by factor of the camera's travel from there:
+# 1 travels with the camera, infinitely far away, 0 stands still. vertical is the same for the
+# camera's height, kept small so the hills stay down behind the pepper plants. check.py proves
+# that no edge of either ever comes into view.
+FAR_ANCHOR = (35.0, 1.0)
+SKY = dict(x0=25.0, x1=45.0, y0=-2.6, y1=7.0, factor=0.95, vertical=0.2)
+HILLS = dict(x0=10.5, x1=58.5, y0=-0.15, y1=2.25, factor=0.7, vertical=0.2)
+FARMHOUSE = dict(x0=28.7, x1=32.3, y0=0.3, y1=2.9)     # on the hills
+PEPPER_ROWS_TOP = 0.85      # the pepper plants in front of the hills hide anything lower
+
+# The sun goes down behind the Pepper's own plant, seen from the way home: home is where the
+# light is. Far off, it is in view from the end of the orchard on, sliding slowly toward the
+# plant. SUN is where it is laid out on the sky; SUN_SEEN where it is seen at the end.
+SUN_SEEN = (70.6, 2.0)
+END_VIEW = (CAMERA_BOUNDS["x1"] - FOLLOW_CAMERA["ortho_size"] * FOLLOW_CAMERA["aspect"], FAR_ANCHOR[1])
+SUN = (SUN_SEEN[0] - SKY["factor"] * (END_VIEW[0] - FAR_ANCHOR[0]),
+       SUN_SEEN[1] - SKY["vertical"] * (END_VIEW[1] - FAR_ANCHOR[1]))
 
 # --- Sections -----------------------------------------------------------------------------
 SECTIONS = [

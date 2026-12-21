@@ -77,9 +77,12 @@ def build_backdrop(street):
     """The sky, the far town, the view down the side street, the house fronts and what stands
     in front of them. No colliders: it is all behind the playfield."""
     back = Node("Backdrop", street)
-    sky, town = layout.SKY, layout.TOWN_END
-    art_node("Sky", back, "sky", sky["x0"], sky["x1"], sky["y0"], sky["y1"], ORDER["sky"])
-    art_node("FarTown", back, "far_city", town + 0.2, town + 16.2, 0.6, 5.6, ORDER["town"])
+    town = layout.TOWN_END
+    # Far layers, each laid out as seen from FAR_ANCHOR and sliding against the camera
+    for name, picture, far, order in (("Sky", "sky", layout.SKY, ORDER["sky"]),
+                                      ("FarTown", "far_city", layout.FAR_TOWN, ORDER["town"])):
+        node = art_node(name, back, picture, far["x0"], far["x1"], far["y0"], far["y1"], order)
+        scene.parallax(node, far["factor"], far["vertical"], anchor=layout.FAR_ANCHOR)
     ss = layout.SIDE_STREET
     art_node("SideStreet", back, "side_street", ss["x0"], ss["x1"], ss["y0"], ss["y0"] + 10.1, ORDER["side_street"])
 
@@ -90,7 +93,7 @@ def build_backdrop(street):
     # Where the town ends: a low garden wall, the far town over it
     wall = Node("GardenWall", fronts, ((town + 79.0) / 2, 0.5))
     art_node("Bricks", wall, "bricks", town, 79.0, 0.0, 1.0, ORDER["wall"], tint=GARDEN_BRICK)
-    art_node("Coping", wall, "pavement_top", town, 79.0, 1.0, 1.12, ORDER["facade"])
+    art_node("Coping", wall, "pavement_top", town, 79.0, 1.0, layout.WALL_TOP, ORDER["facade"])
 
     furniture = Node("StreetFurniture", back)
     bus = layout.BUS_STOP

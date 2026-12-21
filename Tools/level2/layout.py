@@ -136,10 +136,27 @@ CAMERA_BOUNDS = dict(x0=-5.0, x1=79.0, y0=-2.4, y1=9.0)
 # --- Backdrop -----------------------------------------------------------------------------
 # The house fronts stand as high as the camera ever looks, so the sky shows in two places
 # only: down the side street, and over the low wall behind the truck, where the town ends.
-SKY = dict(x0=28.0, x1=80.0, y0=0.0, y1=11.0)
-MOON = (71.2, 5.25)             # over the truck's bed: seen from the way out
 SIDE_STREET = dict(x0=28.0, x1=44.0, y0=-3.0)   # the view down it, its far end at the road's eye level
+SIDE_STREET_SKY = 1.0           # the lowest the sky shows down the side street, over the far houses
 TOWN_END = 58.6                 # the last shop's corner; a garden wall and the far town after it
+WALL_TOP = 1.12                 # the garden wall's coping: the far town stands behind it
+
+FOLLOW_CAMERA = dict(ortho_size=2.0, aspect=16 / 9)    # the Main Camera's usual view
+
+# --- Far layers ---------------------------------------------------------------------------
+# The sky and the far town are parallax layers (ParallaxLayer, anchored). Each is laid out as
+# it looks with the camera at FAR_ANCHOR, and slides by factor of the camera's travel from
+# there. The sky moves almost with the camera, so one screen-and-a-bit of it serves the side
+# street and the far end alike. The town is half as far: it never reaches back to the side
+# street, so that view stays the field's.
+FAR_ANCHOR = (66.0, 2.0)
+SKY = dict(x0=58.0, x1=74.0, y0=-0.5, y1=9.0, factor=0.95, vertical=0.2)
+FAR_TOWN = dict(x0=58.6, x1=76.6, y0=0.3, y1=5.3, factor=0.5, vertical=0.2)
+# The moon hangs over the truck's bed as the Pepper stands beside the crate, the camera on it
+MOON_SEEN = (71.2, 5.25)
+EXIT_VIEW = ((EXIT_ZONE["x0"] + EXIT_ZONE["x1"]) / 2, 4.0)
+MOON = (MOON_SEEN[0] - SKY["factor"] * (EXIT_VIEW[0] - FAR_ANCHOR[0]),
+        MOON_SEEN[1] - SKY["vertical"] * (EXIT_VIEW[1] - FAR_ANCHOR[1]))
 
 # --- Sections -----------------------------------------------------------------------------
 SECTIONS = [

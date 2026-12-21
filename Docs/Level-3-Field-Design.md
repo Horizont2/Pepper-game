@@ -42,6 +42,10 @@ home, like a seed.
 
 ![The field with its art](img/level3-art.png)
 
+*The picture is a row of screens, each as wide as the camera's view and drawn with the camera in
+its middle, so the far layers (the sky, the sun, the hills and the farmhouse) jump at every seam and
+the sun shows once per screen, as it does in the game.*
+
 The kitchen's look (flat shapes, the ink outline, a lit top edge) out in the open at sunset: an
 evening-blue sky going violet and then orange at the hills, the sun going down behind the Pepper's
 own plant, warm soil, rows of pepper plants, hay and an apple tree. The global light is a warm cream
@@ -60,10 +64,21 @@ out around the camera.
 | Wood (crate, shed, tower) | warm wood | `#A9784A` |
 | Accents | paprika / pepper yellow / pepper green | `#D4362A` / `#E8AE2E` / `#769652` |
 
-The backdrop is one sky across the whole field, low hills with copses on them, a farmhouse with a
-lit window, and the rows of pepper plants between the Pepper and the hills. Behind the playfield
-stand the apple tree, the water tower, the hive on its post, the scarecrow and the mother plant. The
-sun sits low behind the mother plant, so the end of the level is where the light is.
+The backdrop is the sky, low hills with copses on them, a farmhouse with a lit window, and the rows
+of pepper plants between the Pepper and the hills. Behind the playfield stand the apple tree, the
+water tower, the hive on its post, the scarecrow and the mother plant.
+
+The sky and the hills with the farmhouse are far layers (`ParallaxLayer`, anchored): the sky moves
+almost with the camera (0.95 of its travel), the hills 0.7, so they drift slowly while the field
+passes at full speed; their foot is always hidden behind the pepper plants. The sun is on the sky,
+so it stays in nearly the same place on screen, creeping in from the right: its edge shows in the
+orchard, half of it by the ditch, all of it by the end of the hay, and from the way home it sits low
+behind the mother plant, so the end of the level is where the light is.
+
+Each far layer is laid out as it looks with the camera at `FAR_ANCHOR` in
+`Tools/level3/layout.py` and is anchored to that point, so where it is depends only on where the
+camera is: the same from the spawn, a checkpoint or a respawn. `check.py` proves, for every view the
+camera can show, that no edge of a far picture comes into sight.
 
 ## 4. Moves tested
 
@@ -246,6 +261,9 @@ tuning read from the Player in Lvl3. Current result: **every required move lands
 | Walk past each timed hazard between strikes | apples 0.18 s of 2.3 s, bees 0.21 s of 3.0 s |
 | Dash through the bees' stream | 191 ms to start the dash (at least 120 required) |
 | Camera reveal from the shed roof | shows the crow and the plant, keeps the Pepper 1.42 off the edge, fits the field's height (8.0 of 8.8) |
+| The sky fills every view / the hills span every view | 0.40 / 7.42 to spare |
+| The hills' foot stays behind the pepper plants | 0.60 to spare |
+| The sun behind the mother plant, seen from the way home | x 70.6 |
 
 ## 11. Open questions
 

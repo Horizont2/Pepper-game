@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
 import layout  # noqa: E402
-from levelkit import REPO  # noqa: E402
+from levelkit import REPO, parallax  # noqa: E402
 from levelkit.movement import Tuning, World  # noqa: E402
 from levelkit.moves import (body_at, evaluate, hold, launch_then, longest_safe_stretch, report, run,  # noqa: E402
                             run_up_and_jump, shaft_climb)
@@ -181,9 +181,42 @@ def reveal_framing():
     return rows
 
 
+def far_layers():
+    """From every view the follow camera or the wider reveal camera can show, anywhere inside
+    the camera bounds: the sky fills it, the hills span it with their foot hidden behind the
+    pepper plants, and the sun ends up behind the Pepper's own plant."""
+    bounds, anchor = layout.CAMERA_BOUNDS, layout.FAR_ANCHOR
+    follow, reveal = layout.FOLLOW_CAMERA, layout.REVEAL_CAMERA
+    cameras = (list(parallax.views(bounds, follow["ortho_size"], follow["aspect"]))
+               + list(parallax.views(bounds, reveal["ortho_size"], reveal["aspect"])))
+    sky, hills = layout.SKY, layout.HILLS
+    rows = [
+        parallax.coverage_row("The sky fills every view", sky, anchor, cameras,
+                              lambda cx, cy, hw, hh: (cx - hw, cx + hw, max(cy - hh, 0.0), cy + hh)),
+        parallax.coverage_row("The hills span every view", hills, anchor, cameras,
+                              lambda cx, cy, hw, hh: (cx - hw, cx + hw, None, None)),
+    ]
+    # The foot of the hills is hidden: under the view, or behind the pepper plants
+    showing = max(hills["y0"] + parallax.offset(hills, anchor, cx, cy)[1] - max(cy - hh, layout.PEPPER_ROWS_TOP)
+                  for cx, cy, _, hh in cameras)
+    rows.append(("The hills' foot stays behind the pepper plants", True, showing <= 0,
+                 f"{-showing:.2f} units to spare at worst"))
+
+    plant = layout.MOTHER_PLANT
+    sun_x, _ = parallax.seen_at(sky, anchor, layout.SUN, layout.END_VIEW)
+    rows.append(("The sun sets behind the Pepper's plant, seen from the way home", True,
+                 plant["x0"] <= sun_x <= plant["x1"], f"at x {sun_x:.1f}"))
+    half = follow["ortho_size"] * follow["aspect"]
+    first = next(cx / 10 for cx in range(-15, 700)
+                 if parallax.seen_at(sky, anchor, layout.SUN, (cx / 10, anchor[1]))[0] - cx / 10 < half + 0.85)
+    section = next(name for name, x0, x1, _, _ in layout.SECTIONS if x0 <= first < x1)
+    rows.append(("The sun is in view from", False, True, f"x {first:.1f} on ({section})"))
+    return rows
+
+
 def main():
     rows, traces = evaluate(CHECKS)
-    rows += hazard_timing() + reveal_framing()
+    rows += hazard_timing() + reveal_framing() + far_layers()
     return report(rows), rows, traces
 
 

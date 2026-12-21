@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
 import layout  # noqa: E402
-from levelkit import REPO  # noqa: E402
+from levelkit import REPO, parallax  # noqa: E402
 from levelkit.movement import Tuning, World  # noqa: E402
 from levelkit.moves import (body_at, evaluate, hold, launch_then, longest_safe_stretch, report, run,  # noqa: E402
                             run_up_and_jump, shaft_climb, single_wall)
@@ -179,9 +179,57 @@ def reveal_framing():
     return rows
 
 
+def far_layers():
+    """From every view the follow camera or the wider reveal camera can show, anywhere inside
+    the camera bounds: the sky fills the view down the side street and over the garden wall,
+    the far town spans the wall with its foot behind it and never shows down the side street,
+    and the moon ends up over the truck. The reveal camera is only live on the stall: it keeps
+    the Pepper at its screen_x, with a unit's slack for its damping."""
+    bounds, anchor = layout.CAMERA_BOUNDS, layout.FAR_ANCHOR
+    follow, reveal, zone = layout.FOLLOW_CAMERA, layout.REVEAL_CAMERA, layout.REVEAL_ZONE
+    lead = -reveal["screen_x"] * reveal["ortho_size"] * 2 * reveal["aspect"]
+    cameras = (list(parallax.views(bounds, follow["ortho_size"], follow["aspect"]))
+               + list(parallax.views(bounds, reveal["ortho_size"], reveal["aspect"],
+                                     x_range=(zone["x0"] + lead - 1.0, zone["x1"] + lead + 1.0))))
+    sky, town = layout.SKY, layout.FAR_TOWN
+    ss, town_end = layout.SIDE_STREET, layout.TOWN_END
+
+    def gap(cx, cy, hw, hh):            # the sky down the side street, as far as it is in view
+        left, right = max(cx - hw, ss["x0"]), min(cx + hw, ss["x1"])
+        return (left, right, max(cy - hh, layout.SIDE_STREET_SKY), cy + hh) if right > left else None
+
+    def over_wall(cx, cy, hw, hh):      # over the garden wall, as far as it is in view
+        left = max(cx - hw, town_end)
+        return (left, cx + hw, max(cy - hh, layout.WALL_TOP), cy + hh) if cx + hw > left else None
+
+    rows = [
+        parallax.coverage_row("The sky fills the view down the side street", sky, anchor, cameras, gap),
+        parallax.coverage_row("The sky fills the view over the garden wall", sky, anchor, cameras, over_wall),
+        parallax.coverage_row("The far town spans the garden wall", town, anchor, cameras,
+                              lambda cx, cy, hw, hh: over_wall(cx, cy, hw, hh) and over_wall(cx, cy, hw, hh)[:2] + (None, None)),
+    ]
+    # The foot of the far town is hidden: under the view, or behind the wall
+    showing = max((town["y0"] + parallax.offset(town, anchor, cx, cy)[1] - max(cy - hh, layout.WALL_TOP)
+                   for cx, cy, hw, hh in cameras if over_wall(cx, cy, hw, hh)), default=-99.0)
+    rows.append(("The far town's foot stays behind the garden wall", True, showing <= 0,
+                 f"{-showing:.2f} units to spare at worst"))
+    # The town is not seen down the side street: that view ends in the field
+    apart = min((max(town["x0"] + ox - g[1], g[0] - town["x1"] - ox)
+                 for cx, cy, hw, hh in cameras if (g := gap(cx, cy, hw, hh))
+                 for ox in (parallax.offset(town, anchor, cx, cy)[0],)), default=99.0)
+    rows.append(("The far town never shows down the side street", True, apart >= 0,
+                 f"{apart:.2f} units clear at worst"))
+
+    truck, bed = layout.solid("Truck"), layout.solid("Crate_Bed")
+    moon_x, moon_y = parallax.seen_at(sky, anchor, layout.MOON, layout.EXIT_VIEW)
+    rows.append(("The moon hangs over the truck's bed, seen from the way out", True,
+                 truck[1] <= moon_x <= bed[2], f"at x {moon_x:.1f}, y {moon_y:.2f}"))
+    return rows
+
+
 def main():
     rows, traces = evaluate(CHECKS)
-    rows += hazard_timing() + reveal_framing()
+    rows += hazard_timing() + reveal_framing() + far_layers()
     return report(rows), rows, traces
 
 

@@ -6344,6 +6344,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2166251972194522241}
   - component: {fileID: 2166251972194522242}
+  - component: {fileID: 2166251972194522244}
   m_Layer: 0
   m_Name: Sky
   m_TagString: Untagged
@@ -6360,7 +6361,7 @@ Transform:
   m_GameObject: {fileID: 2166251972194522240}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 54, y: 5.5, z: 0}
+  m_LocalPosition: {x: 66, y: 4.25, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6420,11 +6421,32 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 1
-  m_Size: {x: 52, y: 11}
+  m_Size: {x: 16, y: 9.5}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &2166251972194522244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2166251972194522240}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ae6d1ad395f4192b17bb97e32d4f76e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ParallaxLayer
+  cameraTransform: {fileID: 519420032}
+  parallaxFactor: 0.95
+  verticalFactor: 0.2
+  anchored: 1
+  anchor: {x: 66, y: 2}
+  autoScrollSpeed: 0
+  infiniteScroll: 0
+  tileWidth: 0
+  spriteRenderer: {fileID: 0}
 --- !u!1 &2120462072475578500
 GameObject:
   m_ObjectHideFlags: 0
@@ -6435,6 +6457,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2120462072475578501}
   - component: {fileID: 2120462072475578502}
+  - component: {fileID: 2120462072475578504}
   m_Layer: 0
   m_Name: FarTown
   m_TagString: Untagged
@@ -6451,7 +6474,7 @@ Transform:
   m_GameObject: {fileID: 2120462072475578500}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 66.8, y: 3.1, z: 0}
+  m_LocalPosition: {x: 67.6, y: 2.8, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6511,11 +6534,32 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 2
-  m_Size: {x: 16, y: 5}
+  m_Size: {x: 18, y: 5}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &2120462072475578504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2120462072475578500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ae6d1ad395f4192b17bb97e32d4f76e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ParallaxLayer
+  cameraTransform: {fileID: 519420032}
+  parallaxFactor: 0.5
+  verticalFactor: 0.2
+  anchored: 1
+  anchor: {x: 66, y: 2}
+  autoScrollSpeed: 0
+  infiniteScroll: 0
+  tileWidth: 0
+  spriteRenderer: {fileID: 0}
 --- !u!1 &2177757142428420230
 GameObject:
   m_ObjectHideFlags: 0

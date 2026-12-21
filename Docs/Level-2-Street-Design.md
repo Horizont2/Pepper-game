@@ -41,6 +41,10 @@ the truck, and climbs into the empty crate. The truck is going home, to the fiel
 
 ![The street with its art](img/level2-art.png)
 
+*The picture is a row of screens, each as wide as the camera's view and drawn with the camera in
+its middle, so the far layers (the sky, the moon, the far town) jump at every seam and the moon
+shows once per screen, as it does in the game.*
+
 The kitchen's look (flat shapes, the ink outline, a lit top edge) moved outside at dusk: a lilac and
 peach sky, warm brick, lit windows, cool stone and asphalt, lamplight. The global light is a pale
 lilac (`#E8E2F2`), so the Pepper and the enemies sit in the same evening as the street.
@@ -58,8 +62,16 @@ lilac (`#E8E2F2`), so the Pepper and the enemies sit in the same evening as the 
 | Accents | paprika / pepper yellow / pepper green | `#D4362A` / `#E8AE2E` / `#769652` |
 
 The sky shows in two places only, since the house fronts stand as high as the camera ever looks:
-down the side street, and over the low garden wall behind the truck, where the town ends. The moon
-hangs over the truck's bed, so it comes into view as the Pepper climbs to the way out.
+down the side street, and over the low garden wall behind the truck, where the town ends. The sky
+and the far town are far layers (`ParallaxLayer`, anchored): the sky moves almost with the camera
+(0.95 of its travel), the town half as much, so the town slides behind the wall while the street
+passes at full speed. The town is never seen down the side street; that view ends in the field.
+The moon hangs over the truck's bed as the Pepper stands beside the crate.
+
+Each far layer is laid out as it looks with the camera at `FAR_ANCHOR` in
+`Tools/level2/layout.py` and is anchored to that point, so where it is depends only on where the
+camera is: the same from the spawn, a checkpoint or a respawn. `check.py` proves, for every view the
+camera can show, that no edge of a far picture comes into sight.
 
 ## 4. Moves tested
 
@@ -246,6 +258,10 @@ tuning read from the Player in Lvl2. Current result: **every required move lands
 | The car lane | too wide to dash, as intended |
 | Room to wait | 2.4 between the shoes, 2.9 on the island |
 | Camera reveal from the stall | shows the crates and the truck's back, keeps the Pepper 1.42 off the edge |
+| The sky fills the view down the side street / over the garden wall | 1.00 / 0.60 to spare |
+| The far town spans the wall, its foot behind it | 0.46 / 0.22 to spare |
+| The far town never shows down the side street | 1.84 clear |
+| The moon over the truck's bed, seen from the way out | x 71.2 |
 
 ## 11. Open questions
 

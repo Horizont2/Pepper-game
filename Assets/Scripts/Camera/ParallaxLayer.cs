@@ -36,6 +36,15 @@ public class ParallaxLayer : MonoBehaviour
     [Range(-1f, 1f)]
     [SerializeField] private float verticalFactor = 1f;
 
+    [Header("Anchor")]
+    [Tooltip("On: the layer sits exactly where it is placed in the scene when the camera is at " +
+             "Anchor, wherever the camera starts - at the spawn, at a checkpoint, anywhere. Lay " +
+             "the layer out as it should look from that camera position.\n\n" +
+             "Off: the camera's position as the level starts is the anchor.")]
+    [SerializeField] private bool anchored;
+    [Tooltip("The camera position, in world units, at which the layer is where it was placed.")]
+    [SerializeField] private Vector2 anchor;
+
     [Header("Drift")]
     [Tooltip("World units per second this layer slides on its own, regardless of the camera. " +
              "A small negative value gives clouds a breeze; everything anchored to the ground " +
@@ -85,7 +94,9 @@ public class ParallaxLayer : MonoBehaviour
     private void Start()
     {
         startPosition = transform.position;
-        startCameraPosition = cameraTransform.position;
+        startCameraPosition = anchored
+            ? new Vector3(anchor.x, anchor.y, cameraTransform.position.z)
+            : cameraTransform.position;
     }
 
     private void LateUpdate()

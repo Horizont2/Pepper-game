@@ -93,7 +93,7 @@ class FieldMap(LevelMap):
         if row.visible(hive["x"], hive["x"]):
             draw.rectangle(row.rect(hive["x"] - 0.4, hive["x"] + 0.4, hive["y0"], hive["y1"]), fill=HAY_D)
             draw.text(row.px(hive["x"] + 0.5, hive["y1"]), "Hive", font=font(13), fill=INK)
-        sun_x, sun_y = layout.SUN
+        sun_x, sun_y = layout.SUN_SEEN
         if row.x0 <= sun_x - 0.9 and sun_x + 0.9 <= row.x1:
             draw.ellipse(row.rect(sun_x - 0.9, sun_x + 0.9, sun_y - 0.9, sun_y + 0.9), fill=SUN)
         plant = layout.MOTHER_PLANT
