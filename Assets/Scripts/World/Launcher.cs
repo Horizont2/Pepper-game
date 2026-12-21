@@ -1,5 +1,5 @@
-using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 /// <summary>
 /// Throws the Pepper straight up. Two kitchen things do this: a pot whose lid bursts on a
@@ -69,11 +69,17 @@ public class Launcher : MonoBehaviour
              "contact for several physics steps, and each would otherwise throw again.")]
     [SerializeField] private float rearmTime = 0.15f;
 
-    /// <summary>The tell has started. For the rattle sound.</summary>
-    public event Action OnWarning;
+    [Header("Events")]
+    [Tooltip("Timed: the tell has started. The lid's rattle.")]
+    [SerializeField] private UnityEvent onWarning = new UnityEvent();
+    [Tooltip("Timed: the burst has started, whether or not anything is thrown. The steam.")]
+    [SerializeField] private UnityEvent onBurst = new UnityEvent();
+    [Tooltip("The Pepper was thrown. The sponge's squish.")]
+    [SerializeField] private UnityEvent onLaunched = new UnityEvent();
 
-    /// <summary>The Pepper was thrown. For the burst or squish sound.</summary>
-    public event Action OnLaunched;
+    public UnityEvent OnWarning => onWarning;
+    public UnityEvent OnBurst => onBurst;
+    public UnityEvent OnLaunched => onLaunched;
 
     // The Pepper's bottom may sit this far below the top face and still count as on top.
     // Box2D keeps bodies a contact skin apart, and a landing on the corner settles a hair low.
@@ -150,8 +156,12 @@ public class Launcher : MonoBehaviour
         if (warningVisual != null) warningVisual.SetActive(phase == Phase.Warning);
         if (burstVisual != null) burstVisual.SetActive(phase == Phase.Burst);
 
-        if (phase == Phase.Burst) thrownThisBurst = false;
-        if (phase == Phase.Warning) OnWarning?.Invoke();
+        if (phase == Phase.Burst)
+        {
+            thrownThisBurst = false;
+            onBurst.Invoke();
+        }
+        if (phase == Phase.Warning) onWarning.Invoke();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -189,7 +199,7 @@ public class Launcher : MonoBehaviour
         rearmAt = Time.time + rearmTime;
         if (squashVisual != null) squashLeft = squashTime;
 
-        OnLaunched?.Invoke();
+        onLaunched.Invoke();
         return true;
     }
 

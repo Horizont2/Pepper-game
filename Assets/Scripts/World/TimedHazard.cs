@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 /// <summary>
 /// A kitchen thing that hurts on a loop: the knife, a burner, the drip from the tap. It
@@ -7,8 +8,8 @@ using UnityEngine;
 /// phase is the tell, and reading it is the whole skill.
 ///
 /// Each phase can show a visual of its own, shake it and play an animator state, so the
-/// greybox boxes of today and the drawn animation of later both run off the same list.
-/// Sound listens to <see cref="OnPhaseStarted"/>.
+/// pictures of today and the drawn animation of later both run off the same list. Each
+/// phase has its own event as it starts, wired in the Inspector: that is where its sound is.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class TimedHazard : MonoBehaviour
@@ -16,7 +17,7 @@ public class TimedHazard : MonoBehaviour
     [Serializable]
     public class Phase
     {
-        [Tooltip("For the Inspector, and for sound, which hears it through OnPhaseStarted.")]
+        [Tooltip("For the Inspector, and for code listening to OnPhaseStarted.")]
         public string name = "phase";
         [Min(0.01f)] public float duration = 1f;
         [Tooltip("The Pepper is hurt while it is inside the trigger during this phase.")]
@@ -27,6 +28,8 @@ public class TimedHazard : MonoBehaviour
         public float shake;
         [Tooltip("Optional. Played on the animator as the phase starts, once there is art.")]
         public string animationState;
+        [Tooltip("Fires as the phase starts. The tell's sound and the strike's go here.")]
+        public UnityEvent onStarted = new UnityEvent();
 
         // Where the visual sits when it is not shaking. Read once, before anything shakes.
         [NonSerialized] public Vector3 restPosition;
@@ -53,7 +56,7 @@ public class TimedHazard : MonoBehaviour
              "strike it sees with a hit stop, from answering one per physics step.")]
     [SerializeField] private float strikeInterval = 0.3f;
 
-    /// <summary>Carries the phase's name as it starts. For sound.</summary>
+    /// <summary>Carries the phase's name as it starts, for code. Sound is wired per phase.</summary>
     public event Action<string> OnPhaseStarted;
 
     public bool IsHarmful => current >= 0 && phases[current].harmful;
@@ -152,6 +155,7 @@ public class TimedHazard : MonoBehaviour
         // The moment it turns harmful it strikes at once, whatever the last strike was
         if (next.harmful && !wasHarmful) nextStrikeAt = Time.time;
 
+        next.onStarted?.Invoke();
         OnPhaseStarted?.Invoke(next.name);
     }
 

@@ -3205,6 +3205,8 @@ MonoBehaviour:
   playerParry: {fileID: 1960000014}
   playerDeath: {fileID: 1960000015}
   playerResources: {fileID: 1960000016}
+  listener: {fileID: 519420032}
+  questItems: {fileID: 2159412186426840794}
 --- !u!82 &1960000004
 AudioSource:
   m_ObjectHideFlags: 0
@@ -13682,6 +13684,39 @@ MonoBehaviour:
   squashAmount: 0.35
   squashTime: 0.18
   rearmTime: 0.15
+  onWarning:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlaySteamRattle
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2143720151612782321}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onBurst:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlaySteamBurst
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2143720151612782321}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onLaunched:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &2124851921593412600
 GameObject:
   m_ObjectHideFlags: 0
@@ -15111,6 +15146,27 @@ MonoBehaviour:
   squashAmount: 0.35
   squashTime: 0.18
   rearmTime: 0.15
+  onWarning:
+    m_PersistentCalls:
+      m_Calls: []
+  onBurst:
+    m_PersistentCalls:
+      m_Calls: []
+  onLaunched:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlaySpongeBounce
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2102291830371125391}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &2131172424256608260
 GameObject:
   m_ObjectHideFlags: 0
@@ -15672,6 +15728,21 @@ MonoBehaviour:
   - {fileID: 2127802263785536824}
   - {fileID: 2127973248908198744}
   damage: 20
+  onFellIn:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlayFallInWater
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2156660132071474371}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &2174802123690958900
 GameObject:
   m_ObjectHideFlags: 0
@@ -15903,30 +15974,69 @@ MonoBehaviour:
     visual: {fileID: 2197039505441055660}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   - name: wobble
     duration: 0.4
     harmful: 0
     visual: {fileID: 2197039505441055660}
     shake: 0.03
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayKnifeWobble
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2163285915153699001}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   - name: chop
     duration: 0.1
     harmful: 1
     visual: {fileID: 2161125622818820660}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayKnifeChop
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2163285915153699001}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   - name: stuck
     duration: 0.5
     harmful: 1
     visual: {fileID: 2161125622818820660}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   - name: lift
     duration: 0.4
     harmful: 0
     visual: {fileID: 2197039505441055660}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   cycleOffset: 0
   damage: 25
   strikeInterval: 0.3
@@ -16401,18 +16511,51 @@ MonoBehaviour:
     visual: {fileID: 0}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   - name: sputter
     duration: 0.5
     harmful: 0
     visual: {fileID: 2150881130920197410}
     shake: 0.015
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayBurnerSputter
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2166957975405675911}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   - name: flame
     duration: 1.2
     harmful: 1
     visual: {fileID: 2126193192645241970}
     shake: 0.01
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayBurnerIgnite
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2166957975405675911}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   cycleOffset: 0
   damage: 20
   strikeInterval: 0.3
@@ -16794,18 +16937,51 @@ MonoBehaviour:
     visual: {fileID: 0}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   - name: sputter
     duration: 0.5
     harmful: 0
     visual: {fileID: 2130433475793686040}
     shake: 0.015
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayBurnerSputter
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2114809302143101751}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   - name: flame
     duration: 1.2
     harmful: 1
     visual: {fileID: 2191277241984614370}
     shake: 0.01
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayBurnerIgnite
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2114809302143101751}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   cycleOffset: 1.65
   damage: 20
   strikeInterval: 0.3
@@ -17187,18 +17363,51 @@ MonoBehaviour:
     visual: {fileID: 0}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   - name: sputter
     duration: 0.5
     harmful: 0
     visual: {fileID: 2181897808234593410}
     shake: 0.015
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayBurnerSputter
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2121934161292282931}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   - name: flame
     duration: 1.2
     harmful: 1
     visual: {fileID: 2117993258601511240}
     shake: 0.01
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayBurnerIgnite
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2121934161292282931}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   cycleOffset: 0
   damage: 20
   strikeInterval: 0.3
@@ -17580,18 +17789,51 @@ MonoBehaviour:
     visual: {fileID: 2146270757072528890}
     shake: 0.008
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls: []
   - name: fall
     duration: 0.3
     harmful: 1
     visual: {fileID: 2163140843355998420}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayDripFall
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2155834986055572631}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   - name: splash
     duration: 0.4
     harmful: 0
     visual: {fileID: 2175163968012601810}
     shake: 0
     animationState: 
+    onStarted:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1960000003}
+          m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+          m_MethodName: PlayDripSplash
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 2155834986055572631}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
   cycleOffset: 0
   damage: 10
   strikeInterval: 0.3
@@ -19755,7 +19997,19 @@ MonoBehaviour:
   swingTime: 0.7
   onOpened:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlayWindowOpened
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2139302448520017331}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &2198200813408419200
 GameObject:
   m_ObjectHideFlags: 0
@@ -21444,10 +21698,34 @@ MonoBehaviour:
   endCard: {fileID: 0}
   onExitStarted:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlayLevelComplete
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   onSprouted:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlaySprout
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2163744843544309041}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   onFinished:
     m_PersistentCalls:
       m_Calls: []
@@ -21623,6 +21901,18 @@ MonoBehaviour:
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 1960000003}
+        m_TargetAssemblyTypeName: AudioManager, Assembly-CSharp
+        m_MethodName: PlayLatchPulled
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2108534912340345851}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
           m_StringArgument: 

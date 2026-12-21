@@ -268,7 +268,7 @@ nothing looked up or spawned at runtime, no UI built in code.
 
 | Piece | What it does | Notes |
 |---|---|---|
-| `TimedHazard` ✅ | Loops through named phases (duration, harmful or not, a visual to show, a shake for the tell, an animator state for later). While harmful, its trigger damages the Pepper through `HealthComponent.TakeDamage(amount, source)`, striking again every 0.3 s while it stays in. Sound listens to `OnPhaseStarted`. | A cycle offset puts the burner pair out of step. Knife, burners and drip are all this one component. The strike interval keeps a parry from answering one strike per physics step. |
+| `TimedHazard` ✅ | Loops through named phases (duration, harmful or not, a visual to show, a shake for the tell, an animator state for later). While harmful, its trigger damages the Pepper through `HealthComponent.TakeDamage(amount, source)`, striking again every 0.3 s while it stays in. Each phase has an `onStarted` event, where its sound is wired. | A cycle offset puts the burner pair out of step. Knife, burners and drip are all this one component. The strike interval keeps a parry from answering one strike per physics step. |
 | `Launcher` ✅ | Throws the Pepper up, either on a timer (steam) or on every landing (sponge). | Uses the new `PepperController.Launch(Vector2 velocity)`, which suppresses the early-release jump cut until the top of the arc, as the model assumes. |
 | `KillZone` + `HazardMarker` ✅ | Water: −20 HP, then back to the last marker touched. | The markers are wired into the kill zone in the Inspector. Uses the new `PepperController.PlaceAt(Vector2)`. |
 | `LatchLever` ✅ | Knocked flat by a landing on top, once: the upright collider switches off, the down pose swings flat from its hinge, and its `onPulled` UnityEvent fires. | Two poses and a sound. In the scene `onPulled` calls `WindowGate.Open`, wired in the Inspector. |
@@ -342,12 +342,35 @@ biggest textures in the scene, are compressed too.
 `draw_art.py`, or the next run draws over the new picture. The scene keeps pointing at the file,
 since its guid lives in the `.meta`.
 
-### Audio hooks (for Damian)
+### Audio hooks (for Damian) ✅
 
-Knife wobble and chop, burner sputter and whoosh, steam rattle and burst, sponge squish, drip and
-splash, falling into water, latch clunk, window creak, birdsong (getting louder toward S5), seed
-pickup, sprout. All of them go through `AudioManager` / FMOD events, the same as the existing
-sounds.
+Every kitchen sound has its slot on the `AudioManager` (scene object `AudioManager`, header
+**Kitchen**), next to the player's: a clip today, an FMOD event path once FMOD is in. Filling a
+slot is all it takes; the build script never touches the slots, only the wiring.
+
+| Slot | Plays when | Wired from |
+|---|---|---|
+| Knife Wobble / Knife Chop | the tell, then the strike | the knife's `wobble` and `chop` phases |
+| Burner Sputter / Burner Ignite | the blue sputter, then the flame | each burner's `sputter` and `flame` phases |
+| Steam Rattle / Steam Burst | the lid's tell, then every burst | the steam pot's `Launcher` (`onWarning`, `onBurst`) |
+| Sponge Bounce | every throw | the sponge's `Launcher` (`onLaunched`) |
+| Drip Fall / Drip Splash | the drop leaves the tap, lands on the bowl | the drip's `fall` and `splash` phases |
+| Fall In Water | the Pepper falls in | the water's `KillZone` (`onFellIn`) |
+| Latch Pulled | the landing knocks it flat | `LatchLever` (`onPulled`, after it opens the window) |
+| Window Opened | the sashes swing: a creak, then birdsong | `WindowGate` (`onOpened`) |
+| Seed Pickup | a seed is picked up | the seed counter, through the `AudioManager`'s Quest Items |
+| Sprout | the sprout pops up | `LevelExit` (`onSprouted`) |
+| Level Complete | the Pepper reaches the way out | `LevelExit` (`onExitStarted`) |
+
+**Distance:** the hazards go off all the time, three burners included, so each of these sounds
+fades with its distance from the camera: full volume within 4 units (about half the screen's
+width), silent past 10, so a hazard just off screen is faintly heard before it is seen. Both
+numbers are on the `AudioManager` (header **Distance**). Once FMOD is in, its events' own 3D
+settings take over.
+
+Not done: a birdsong loop that grows louder toward S5 before the window opens. It needs a looping
+source with its own volume, which the one-shot slots do not have; until then the birdsong comes in
+with Window Opened.
 
 ## 11. Verification
 
@@ -401,7 +424,7 @@ width on top, so the flames became 0.5 wide and the dash's i-frames got a 0.1 s 
 | 24–28 Dec | Freed up by the art landing early: Gabi and Maryś go over the pictures and repaint any they want, a seed prefab with its own picture. |
 | 28–31 Dec | The Figma fade and end card hooked into `LevelExit`. |
 | 1–3 Jan | Enemy placement and tuning. Kitchen-pest re-skins if there is time. |
-| 3–5 Jan | Audio hook-up, polish, a profiling pass. |
+| 3–5 Jan | Damian's sounds into the slots (the hook-up is done), polish, a profiling pass. |
 | 5–7 Jan | Buffer, bug fixing, the demo build. |
 
 **If time runs short, cut in this order:** the enemy re-skins (keep the placeholders), then the

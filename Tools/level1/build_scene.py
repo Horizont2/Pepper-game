@@ -13,7 +13,9 @@ own random fileIDs, which fall outside the range and are left alone.
 
 It also moves a few scene objects it does not own: the Player and PlayerSpawn, the camera
 bounds, the flies and light shafts under Ambience. The forest parallax is switched off,
-since the kitchen's back wall stands where it was.
+since the kitchen's back wall stands where it was. The AudioManager is pointed at the camera
+and the seed counter; the kitchen's objects call its Play methods from their events. The
+sounds themselves are filled in on the AudioManager, which the build leaves alone.
 
 Every sprite is one of draw_art.py's pictures, so run that first when the art has changed:
 this reads each picture's guid from its .meta file.
@@ -60,6 +62,8 @@ CAMERA_BOUNDS_TRANSFORM = 704778788
 CAMERA_BOUNDS_POLYGON = 704778787
 FOREST_PARALLAX = 1900000001
 ENEMIES = 1710000010
+AUDIO_MANAGER = 1960000003
+MAIN_CAMERA_TRANSFORM = 519420032
 SCENE_ROOTS = 9223372036854775807
 
 # Cinemachine 3.1.7's scripts, by guid: their source lives in the package, not the project
@@ -260,20 +264,31 @@ def mono(f, go, script_guid, cls, fields, enabled=True):
             f"  m_Name: \n  m_EditorClassIdentifier: {identifier}\n" + body)
 
 
-def unity_event(calls=()):
-    """A UnityEvent. Each call is (target component, "Type, Assembly", method), wired the
-    way the Inspector wires a no-argument call that runs in play mode only."""
+def unity_event(calls=(), indent=4):
+    """A UnityEvent, wired the way the Inspector wires calls that run in play mode only.
+    Each call is (target component, "Type, Assembly", method) for a method with no
+    argument, or with (object, "Type, Assembly") after it for one taking an object.
+    indent is where the event's own fields start: deeper for an event inside a list."""
+    pad = " " * indent
     if not calls:
-        return "\n    m_PersistentCalls:\n      m_Calls: []"
-    out = "\n    m_PersistentCalls:\n      m_Calls:"
-    for target, type_name, method in calls:
-        out += (f"\n      - m_Target: {ref(target)}\n        m_TargetAssemblyTypeName: {type_name}\n"
-                f"        m_MethodName: {method}\n        m_Mode: 1\n        m_Arguments:\n"
-                "          m_ObjectArgument: {fileID: 0}\n"
-                "          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine\n"
-                "          m_IntArgument: 0\n          m_FloatArgument: 0\n          m_StringArgument: \n"
-                "          m_BoolArgument: 0\n        m_CallState: 2")
+        return f"\n{pad}m_PersistentCalls:\n{pad}  m_Calls: []"
+    out = f"\n{pad}m_PersistentCalls:\n{pad}  m_Calls:"
+    for target, type_name, method, *argument in calls:
+        arg, arg_type = argument or (0, "UnityEngine.Object, UnityEngine")
+        out += (f"\n{pad}  - m_Target: {ref(target)}\n{pad}    m_TargetAssemblyTypeName: {type_name}\n"
+                f"{pad}    m_MethodName: {method}\n{pad}    m_Mode: {2 if argument else 1}\n{pad}    m_Arguments:\n"
+                f"{pad}      m_ObjectArgument: {ref(arg)}\n"
+                f"{pad}      m_ObjectArgumentAssemblyTypeName: {arg_type}\n"
+                f"{pad}      m_IntArgument: 0\n{pad}      m_FloatArgument: 0\n{pad}      m_StringArgument: \n"
+                f"{pad}      m_BoolArgument: 0\n{pad}    m_CallState: 2")
     return out
+
+
+def sound(method, at=None):
+    """A call to one of the AudioManager's Play methods. at is the Transform the sound comes
+    from, for the methods that fade it with distance."""
+    call = (AUDIO_MANAGER, "AudioManager, Assembly-CSharp", method)
+    return call + (at, "UnityEngine.Transform, UnityEngine") if at else call
 
 
 def vec2(x, y):
@@ -478,12 +493,21 @@ def drip_looks(root, h):
 
 HAZARD_LOOKS = {"Knife": knife_looks, "Burner": burner_looks, "Drip": drip_looks}
 
+# The sound each phase starts with, by hazard and phase. The tell gets one, and so does
+# the strike, so the rhythm can be heard as well as seen.
+PHASE_SOUNDS = {
+    ("Knife", "wobble"): "PlayKnifeWobble", ("Knife", "chop"): "PlayKnifeChop",
+    ("Burner", "sputter"): "PlayBurnerSputter", ("Burner", "flame"): "PlayBurnerIgnite",
+    ("Drip", "fall"): "PlayDripFall", ("Drip", "splash"): "PlayDripSplash",
+}
+
 
 def timed_hazard(h, parent):
     x0, x1, y0, y1 = h["x0"], h["x1"], h["y0"], h["y1"]
     root = Node(h["name"], parent, ((x0 + x1) / 2, (y0 + y1) / 2))
     zone = root.box((x1 - x0, y1 - y0), trigger=True)
-    looks = next(fn for key, fn in HAZARD_LOOKS.items() if h["name"].startswith(key))(root, h)
+    kind = next(key for key in HAZARD_LOOKS if h["name"].startswith(key))
+    looks = HAZARD_LOOKS[kind](root, h)
 
     # In the editor, show what the hazard looks like at the moment the level starts
     offset = h.get("offset", 0.0) % layout.cycle_length(h["phases"])
@@ -500,9 +524,11 @@ def timed_hazard(h, parent):
     phases = []
     for name, seconds, harmful in h["phases"]:
         visual, shake = looks.get(name, (None, 0))
+        method = PHASE_SOUNDS.get((kind, name))
         phases.append(f"  - name: {name}\n    duration: {num(seconds)}\n    harmful: {1 if harmful else 0}\n"
                       f"    visual: {ref(visual.go if visual else 0)}\n    shake: {num(shake)}\n"
-                      "    animationState: ")
+                      "    animationState: \n    onStarted:"
+                      + unity_event([sound(method, root.tr)] if method else [], indent=6))
     root.script("Assets/Scripts/World/TimedHazard.cs", "TimedHazard", [
         ("player", ref(PLAYER_CONTROLLER)), ("playerHealth", ref(PLAYER_HEALTH)),
         ("trigger", ref(zone)), ("animator", ref(0)),
@@ -618,7 +644,9 @@ def build_kitchen():
         ("idleTime", num(vent_spec["idle"])), ("warningTime", num(vent_spec["warning"])),
         ("burstTime", num(vent_spec["burst"])), ("cycleOffset", 0),
         ("warningVisual", ref(rattle.go)), ("burstVisual", ref(plume.go)),
-        ("squashVisual", ref(0)), ("squashAmount", 0.35), ("squashTime", 0.18), ("rearmTime", 0.15)])
+        ("squashVisual", ref(0)), ("squashAmount", 0.35), ("squashTime", 0.18), ("rearmTime", 0.15),
+        ("onWarning", unity_event([sound("PlaySteamRattle", vent.tr)])),
+        ("onBurst", unity_event([sound("PlaySteamBurst", vent.tr)])), ("onLaunched", unity_event())])
 
     # The sponge throws on every landing
     sponge_spec = next(h for h in layout.HAZARDS if h["name"] == "Sponge")
@@ -629,7 +657,8 @@ def build_kitchen():
         ("idleTime", 1.8), ("warningTime", 0.6), ("burstTime", 0.4), ("cycleOffset", 0),
         ("warningVisual", ref(0)), ("burstVisual", ref(0)),
         ("squashVisual", ref(sponge.visual.tr)), ("squashAmount", 0.35), ("squashTime", 0.18),
-        ("rearmTime", 0.15)])
+        ("rearmTime", 0.15), ("onWarning", unity_event()), ("onBurst", unity_event()),
+        ("onLaunched", unity_event([sound("PlaySpongeBounce", sponge.tr)]))])
 
     # The water and the safe spots it puts the Pepper back on
     markers = []
@@ -648,7 +677,7 @@ def build_kitchen():
     water.script("Assets/Scripts/World/KillZone.cs", "KillZone", [
         ("player", ref(PLAYER_CONTROLLER)), ("playerHealth", ref(PLAYER_HEALTH)),
         ("trigger", ref(water_trigger)), ("markers", ref_list(markers)),
-        ("damage", water_spec["damage"])])
+        ("damage", water_spec["damage"]), ("onFellIn", unity_event([sound("PlayFallInWater", water.tr)]))])
 
     # Timed hazards: a trigger over the area that hurts, and a greybox visual per phase
     for h in layout.HAZARDS:
@@ -694,7 +723,7 @@ def build_kitchen():
         enemy.override("ai", "'patrolPoints.Array.data[1]'", "", b.tr)
         under_enemies += [a, b, enemy]
 
-    return kitchen, under_enemies, extras
+    return kitchen, under_enemies, extras, seeds
 
 
 # --- The way out ----------------------------------------------------------------------------
@@ -782,7 +811,8 @@ def build_quest(quest, seeds, light_shaft):
 
     gate = window.script("Assets/Scripts/World/WindowGate.cs", "WindowGate", [
         ("hideWhenOpen", ref_list([shut.go])), ("showWhenOpen", ref_list([opened.go, exit_node.go])),
-        ("sashes", ref_list(sashes)), ("swingTime", 0.7), ("onOpened", unity_event())])
+        ("sashes", ref_list(sashes)), ("swingTime", 0.7),
+        ("onOpened", unity_event([sound("PlayWindowOpened", window.tr)]))])
 
     # The latch: knocked flat by a landing, and the window opens
     _, x0, x1, y0, y1, _ = layout.solid("Latch")
@@ -798,7 +828,8 @@ def build_quest(quest, seeds, light_shaft):
     latch.script("Assets/Scripts/World/LatchLever.cs", "LatchLever", [
         ("player", ref(PLAYER_CONTROLLER)), ("body", ref(body)), ("upLook", ref(up.go)),
         ("downLook", ref(down.tr)), ("fallTime", 0.14), ("fallFrom", 90),
-        ("onPulled", unity_event([(gate, "WindowGate, Assembly-CSharp", "Open")]))])
+        ("onPulled", unity_event([(gate, "WindowGate, Assembly-CSharp", "Open"),
+                                  sound("PlayLatchPulled", latch.tr)]))])
 
     # The flowerpot, and the sprout that comes up in it when the seeds are planted. The
     # sprout grows from its pivot, down in the soil, and draws behind the pot.
@@ -816,7 +847,8 @@ def build_quest(quest, seeds, light_shaft):
         ("seeds", ref(seeds)), ("seedsNeeded", len(layout.SEEDS)), ("sprout", ref(sprout.tr)),
         ("plantDelay", 0.4), ("growTime", 0.45), ("admireTime", 1.1),
         ("fade", ref(0)), ("fadeDelay", 0.4), ("fadeTime", 1.2), ("endCard", ref(0)),
-        ("onExitStarted", unity_event()), ("onSprouted", unity_event()), ("onFinished", unity_event())])
+        ("onExitStarted", unity_event([sound("PlayLevelComplete")])),
+        ("onSprouted", unity_event([sound("PlaySprout", sprout.tr)])), ("onFinished", unity_event())])
 
     build_reveal(quest)
     return [sprite_doc]
@@ -888,7 +920,14 @@ def set_mod(doc, prop, value):
     return new
 
 
-def patch(docs, under_enemies):
+def set_field(doc, key, value):
+    """Set a component's field, adding it if Unity has not written that field yet."""
+    if re.search(rf"(?m)^  {re.escape(key)}:", doc):
+        return set_line(doc, key, value)
+    return doc.rstrip("\n") + f"\n  {key}: {value}\n"
+
+
+def patch(docs, under_enemies, seeds):
     by_id = {doc_id(d): i for i, d in enumerate(docs)}
 
     def edit(f, fn):
@@ -897,6 +936,11 @@ def patch(docs, under_enemies):
 
     for f in (PLAYER_CONTROLLER, PLAYER_HEALTH, PLAYER_DEATH):
         assert f in by_id, f"the Player's component {f} is missing from the scene"
+    assert "AudioManager" in docs[by_id[AUDIO_MANAGER]], "the AudioManager is missing from the scene"
+
+    # The AudioManager hears from the camera and counts the seeds apart from the gems
+    edit(AUDIO_MANAGER, lambda d: set_field(set_field(d, "listener", ref(MAIN_CAMERA_TRANSFORM)),
+                                            "questItems", ref(seeds)))
 
     sx, sy = layout.SPAWN
     spawn = (num(sx), num(sy + STAND))
@@ -948,13 +992,13 @@ def build():
     roots_doc = docs.pop()
     assert doc_id(roots_doc) == SCENE_ROOTS, "SceneRoots is expected to be the last document"
 
-    kitchen, under_enemies, extras = build_kitchen()
+    kitchen, under_enemies, extras, seeds = build_kitchen()
     generated = kitchen.emit()
     for n in under_enemies:
         generated += n.emit()
     generated += extras
 
-    docs = patch(docs, under_enemies)
+    docs = patch(docs, under_enemies, seeds)
     present = {doc_id(d) for d in docs + generated}
     roots_doc = set_roots(roots_doc, present, kitchen.tr)
 

@@ -4,12 +4,17 @@ using UnityEngine;
 /// Every sound in the game, in one place, with one slot per sound.
 ///
 /// It wires itself to the player by subscribing to events the gameplay scripts already
-/// raise, so adding a sound is filling in a field rather than editing code. Enemies and
-/// world objects are prefabs and cannot point at a scene object, so those call the public
-/// Play methods instead - see the note at the bottom of this file.
+/// raise, so adding a sound is filling in a field rather than editing code. A level's own
+/// objects are in the scene, so their events call the public Play methods, wired in the
+/// Inspector - the kitchen's are written by Tools/level1/build_scene.py. Prefabs cannot point
+/// at a scene object, so enemies will call the same methods from code.
+///
+/// Things that make noise on their own, like the kitchen's hazards, pass themselves along
+/// and fade with distance from the listener: three burners going all the time are only
+/// heard when the Pepper is near them.
 ///
 /// FMOD: each <see cref="GameSound"/> carries an event-path field alongside its clip. When
-/// the integration is installed, fill those in and change <see cref="Play"/> only - the
+/// the integration is installed, fill those in and change the private Play only - the
 /// Inspector layout and every call site stay as they are.
 /// </summary>
 public class AudioManager : MonoBehaviour
@@ -56,6 +61,33 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private GameSound pickupHealth = new GameSound();
     [SerializeField] private GameSound checkpointActivate = new GameSound();
 
+    [Header("Kitchen")]
+    [Tooltip("The knife's tell: it trembles, raised, before it falls.")]
+    [SerializeField] private GameSound knifeWobble = new GameSound();
+    [SerializeField] private GameSound knifeChop = new GameSound();
+    [Tooltip("A burner's tell: the blue sputter before the flame.")]
+    [SerializeField] private GameSound burnerSputter = new GameSound();
+    [Tooltip("The flame catching. It burns for 1.2 s after.")]
+    [SerializeField] private GameSound burnerIgnite = new GameSound();
+    [Tooltip("The steam pot's tell: the lid rattling.")]
+    [SerializeField] private GameSound steamRattle = new GameSound();
+    [Tooltip("Every burst, whether the Pepper rides it or not.")]
+    [SerializeField] private GameSound steamBurst = new GameSound();
+    [SerializeField] private GameSound spongeBounce = new GameSound();
+    [Tooltip("The drop leaving the tap.")]
+    [SerializeField] private GameSound dripFall = new GameSound();
+    [Tooltip("The drop landing on the bowl.")]
+    [SerializeField] private GameSound dripSplash = new GameSound();
+    [SerializeField] private GameSound fallInWater = new GameSound();
+    [SerializeField] private GameSound latchPulled = new GameSound();
+    [Tooltip("The window swinging open and the garden coming in: a creak, then birdsong.")]
+    [SerializeField] private GameSound windowOpened = new GameSound();
+    [Tooltip("A seed, counted apart from the gems.")]
+    [SerializeField] private GameSound seedPickup = new GameSound();
+    [SerializeField] private GameSound sprout = new GameSound();
+    [Tooltip("The sting as the Pepper reaches the way out.")]
+    [SerializeField] private GameSound levelComplete = new GameSound();
+
     [Header("UI")]
     [SerializeField] private GameSound uiMove = new GameSound();
     [SerializeField] private GameSound uiConfirm = new GameSound();
@@ -72,6 +104,16 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource ambienceSource;
     [SerializeField] private bool playAmbienceOnStart = true;
 
+    [Header("Distance")]
+    [Tooltip("What hears the world: the camera. A sound played at a place fades with its " +
+             "distance from this. Left empty, everything plays at full volume.")]
+    [SerializeField] private Transform listener;
+    [Tooltip("Closer than this, full volume. About half the screen's width.")]
+    [SerializeField] private float fullVolumeDistance = 4f;
+    [Tooltip("Further than this, silent. A hazard just off screen is still faintly heard, " +
+             "so its rhythm can be read before it comes into view.")]
+    [SerializeField] private float silentDistance = 10f;
+
     [Header("Player Hookup")]
     [Tooltip("Assigned once on the scene's player. Everything under Player above wires itself from these.")]
     [SerializeField] private HealthComponent playerHealth;
@@ -80,6 +122,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private PepperParry playerParry;
     [SerializeField] private PlayerDeath playerDeath;
     [SerializeField] private ResourceCounter playerResources;
+    [Tooltip("Optional. A level's own pickups, counted apart from the gems: the kitchen's seeds.")]
+    [SerializeField] private ResourceCounter questItems;
 
     private void OnEnable()
     {
@@ -114,6 +158,7 @@ public class AudioManager : MonoBehaviour
 
         if (playerDeath != null) playerDeath.OnRespawned += PlayRespawn;
         if (playerResources != null) playerResources.OnAmountChanged += HandleResourcesChanged;
+        if (questItems != null) questItems.OnAmountChanged += HandleQuestItemsChanged;
     }
 
     private void OnDisable()
@@ -149,6 +194,7 @@ public class AudioManager : MonoBehaviour
 
         if (playerDeath != null) playerDeath.OnRespawned -= PlayRespawn;
         if (playerResources != null) playerResources.OnAmountChanged -= HandleResourcesChanged;
+        if (questItems != null) questItems.OnAmountChanged -= HandleQuestItemsChanged;
     }
 
     private void Start()
@@ -180,6 +226,7 @@ public class AudioManager : MonoBehaviour
     private void HandlePlayerHealed(int amount) => PlayHeal();
     private void PlayPlayerDeath() => Play(playerDeathSound);
     private void HandleResourcesChanged(int amount) => Play(pickupResource);
+    private void HandleQuestItemsChanged(int amount) => Play(seedPickup);
 
     // --- called from elsewhere -----------------------------------------------
 
@@ -191,31 +238,72 @@ public class AudioManager : MonoBehaviour
     public void PlayPickupHealth() => Play(pickupHealth);
     public void PlayCheckpoint() => Play(checkpointActivate);
 
+    // --- the kitchen, wired from each object's events in the Inspector ---------
+    // Each takes the object making the sound, so it fades with distance from the listener.
+
+    public void PlayKnifeWobble(Transform at) => PlayAt(knifeWobble, at);
+    public void PlayKnifeChop(Transform at) => PlayAt(knifeChop, at);
+    public void PlayBurnerSputter(Transform at) => PlayAt(burnerSputter, at);
+    public void PlayBurnerIgnite(Transform at) => PlayAt(burnerIgnite, at);
+    public void PlaySteamRattle(Transform at) => PlayAt(steamRattle, at);
+    public void PlaySteamBurst(Transform at) => PlayAt(steamBurst, at);
+    public void PlaySpongeBounce(Transform at) => PlayAt(spongeBounce, at);
+    public void PlayDripFall(Transform at) => PlayAt(dripFall, at);
+    public void PlayDripSplash(Transform at) => PlayAt(dripSplash, at);
+    public void PlayFallInWater(Transform at) => PlayAt(fallInWater, at);
+    public void PlayLatchPulled(Transform at) => PlayAt(latchPulled, at);
+    public void PlayWindowOpened(Transform at) => PlayAt(windowOpened, at);
+    public void PlaySprout(Transform at) => PlayAt(sprout, at);
+    public void PlayLevelComplete() => Play(levelComplete);
+
     public void PlayUIMove() => Play(uiMove);
     public void PlayUIConfirm() => Play(uiConfirm);
     public void PlayUICancel() => Play(uiCancel);
 
     // --- playback -------------------------------------------------------------
 
+    public void Play(GameSound sound) => Play(sound, 1f, null);
+
+    /// <summary>A sound made somewhere in the world: quieter the further it is from the listener.</summary>
+    public void PlayAt(GameSound sound, Transform at)
+    {
+        if (at == null)
+        {
+            Play(sound);
+            return;
+        }
+        Play(sound, DistanceVolume(at.position), at);
+    }
+
+    /// <summary>1 near the listener, easing to 0 at the silent distance. In the plane: the
+    /// camera stands back from the level, and that depth is not distance.</summary>
+    private float DistanceVolume(Vector3 position)
+    {
+        if (listener == null) return 1f;
+        float distance = Vector2.Distance(listener.position, position);
+        return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(fullVolumeDistance, silentDistance, distance));
+    }
+
     /// <summary>
     /// The single place sound actually leaves the game. Swapping to FMOD means adding one
-    /// branch here, above the AudioSource path:
+    /// branch here, above the AudioSource path; FMOD's own 3D settings then do the fading:
     ///
     ///     if (!string.IsNullOrWhiteSpace(sound.fmodEvent))
     ///     {
-    ///         FMODUnity.RuntimeManager.PlayOneShot(sound.fmodEvent, transform.position);
+    ///         FMODUnity.RuntimeManager.PlayOneShot(sound.fmodEvent, at != null ? at.position : transform.position);
     ///         return;
     ///     }
     /// </summary>
-    public void Play(GameSound sound)
+    private void Play(GameSound sound, float volumeScale, Transform at)
     {
         if (sound == null || sound.IsEmpty) return;          // an unfilled slot is not an error
+        if (volumeScale <= 0.001f) return;                    // too far away to hear
         if (sfxSource == null || sound.clip == null) return;
 
         // PlayOneShot takes the source's current pitch, so this nudges anything already
         // ringing. Harmless for short effects and it avoids a pool of sources.
         sfxSource.pitch = sound.RandomPitch;
-        sfxSource.PlayOneShot(sound.clip, sound.volume * masterVolume);
+        sfxSource.PlayOneShot(sound.clip, sound.volume * volumeScale * masterVolume);
     }
 
     public void PlayMusic(GameSound music)

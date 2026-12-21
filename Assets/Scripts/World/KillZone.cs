@@ -1,5 +1,5 @@
-using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 /// <summary>
 /// Water, and anything that works like it: falling in hurts and puts the Pepper back on
@@ -25,8 +25,11 @@ public class KillZone : MonoBehaviour
     [Header("Penalty")]
     [SerializeField] private int damage = 20;
 
-    /// <summary>The Pepper fell in. For the splash sound and effect.</summary>
-    public event Action OnFellIn;
+    [Header("Events")]
+    [Tooltip("The Pepper fell in. The splash sound and effect.")]
+    [SerializeField] private UnityEvent onFellIn = new UnityEvent();
+
+    public UnityEvent OnFellIn => onFellIn;
 
     private HazardMarker current;
 
@@ -65,7 +68,7 @@ public class KillZone : MonoBehaviour
     {
         if (player == null || other.gameObject != player.gameObject) return;
 
-        OnFellIn?.Invoke();
+        onFellIn.Invoke();
 
         if (playerHealth != null)
         {
