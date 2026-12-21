@@ -1,7 +1,8 @@
 """
 A model of PepperController, stepped the way Unity steps it, for checking a layout
 without opening the editor: can this gap be jumped, does the steam reach the shelf,
-does a wall jump climb this shaft.
+does a wall jump climb this shaft. Every level's check.py walks the Pepper through its
+layout with this.
 
 It mirrors Assets/Scripts/Player/PepperController.cs - the jump, the apex hang, the fall
 multiplier, air control, the wall slide and wall jump, the ledge grab - and reads its
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PREFAB = os.path.join(ROOT, "Assets", "Prefabs", "Player", "Player.prefab")
-SCENE = os.path.join(ROOT, "Assets", "Scenes", "Lvl1.unity")
+LVL1 = os.path.join(ROOT, "Assets", "Scenes", "Lvl1.unity")
 
 DT = 0.02          # fixed timestep
 GRAVITY = -9.81
@@ -79,14 +80,18 @@ class Tuning:
         return self.dash_force * self.dash_duration
 
     @staticmethod
-    def load():
+    def load(scene=None):
+        """The Pepper's numbers from its prefab, and the gravity scale from a scene's override
+        of it. A level whose scene is not built yet reads the kitchen's."""
+        if scene is None or not os.path.exists(scene):
+            scene = LVL1
         prefab = open(PREFAB, encoding="utf-8").read()
         block = next(d for d in re.split(r"\n(?=--- !u!)", prefab) if "wallJumpLockTime:" in d)
         size = re.search(r"m_Size: \{x: ([\d.]+), y: ([\d.]+)\}",
                          next(d for d in re.split(r"\n(?=--- !u!)", prefab)
                               if d.startswith("--- !u!70 ")))
-        scene = open(SCENE, encoding="utf-8").read()
-        gs = re.findall(r"propertyPath: m_GravityScale\n\s+value: ([\d.]+)", scene)
+        text = open(scene, encoding="utf-8").read()
+        gs = re.findall(r"propertyPath: m_GravityScale\n\s+value: ([\d.]+)", text)
         return Tuning(
             move_speed=_number(block, "moveSpeed"),
             acceleration=_number(block, "acceleration"),

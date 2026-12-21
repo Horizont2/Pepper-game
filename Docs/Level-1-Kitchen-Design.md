@@ -315,6 +315,10 @@ left alone. A run on an unchanged layout leaves the scene file unchanged.
 
 The old blockout course is kept in `Assets/Scenes/Sandbox.unity` for testing mechanics.
 
+What every level shares lives in `Tools/levelkit`: the movement model, the scene writing and its
+check, the drawing canvas, the map and the art preview. `Tools/level1` keeps only what is the
+kitchen's own.
+
 ### Art
 
 ![The kitchen with its art](img/level1-art.png)

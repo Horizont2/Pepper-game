@@ -6,75 +6,15 @@ ones land. Run it after changing layout.py or retuning the Pepper:
 
 Exits non-zero if any required move fails, so it can sit in a pre-commit habit.
 """
+import os
 import sys
 
-import layout
-from movement import DT, Body, World, run
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-
-
-def run_up_and_jump(direction, jump_at, climb=True):
-    """Run, press jump on reaching jump_at, keep holding the way it ran. Pulls up if a
-    ledge is caught."""
-    pressed = {"jump": False, "climb": False}
-
-    def policy(body, now):
-        press = False
-        if not pressed["jump"] and (body.x - jump_at) * direction >= 0:
-            pressed["jump"] = press = True
-        if climb and body.hanging and not pressed["climb"]:
-            pressed["climb"] = press = True
-        return direction, press, True
-    return policy
-
-
-def hold(direction, after=0.0):
-    def policy(body, now):
-        return (direction if now >= after else 0), False, True
-    return policy
-
-
-def launch_then(direction, steer_when_falling):
-    def policy(body, now):
-        if steer_when_falling and body.vy > 1.0 and not body.grounded:
-            return 0, False, True
-        return direction, False, True
-    return policy
-
-
-def shaft_climb(first_wall, top_name, delay=0.0):
-    """Ground jump, then kick between the walls: hold toward the wall it is flying at,
-    press on contact (plus a reaction delay), pull up when a lip is caught."""
-    state = {"dir": first_wall, "touched": None, "jumped": False, "climbed": False, "kicks": 0}
-
-    def policy(body, now):
-        press = False
-        if not state["jumped"]:
-            state["jumped"] = press = True
-            return state["dir"], True, True
-        if body.hanging and not state["climbed"]:
-            state["climbed"] = True
-            return state["dir"], True, True
-        if body.grounded and body.on == top_name:
-            return None
-        kicks = sum(1 for e in body.events if e[0] == "wall_jump")
-        if kicks != state["kicks"]:
-            state["kicks"] = kicks
-            state["dir"] = -state["dir"]
-            state["touched"] = None
-        wall = WORLD.touching_wall(body)
-        if wall and not body.grounded and body.facing == state["dir"]:
-            if state["touched"] is None:
-                state["touched"] = now
-            if now - state["touched"] >= delay:
-                press = True
-        return state["dir"], press, True
-    return policy
-
-
-def land_name(body):
-    lands = [e for e in body.events if e[0] == "land"]
-    return lands[-1][2] if lands else ""
+import layout  # noqa: E402
+from levelkit.movement import World  # noqa: E402
+from levelkit.moves import (body_at, evaluate, ever_both_off, hold, launch_then,  # noqa: E402
+                            longest_safe_stretch, report, run, run_up_and_jump, shaft_climb, single_wall)
 
 
 WORLD = World(layout.SOLIDS)
@@ -82,10 +22,6 @@ for h in layout.HAZARDS:
     if h["kind"] == "Launcher" and h["name"] == "Sponge":
         WORLD.bounce["Sponge"] = h["launch"]
 STEAM = next(h for h in layout.HAZARDS if h["name"] == "SteamPot")["launch"]
-
-
-def body_at(x, y, facing=1, **kw):
-    return Body(x=x, y=y, facing=facing, grounded=True, **kw)
 
 
 def scenario_steam(x, steer_when_falling):
@@ -141,7 +77,7 @@ CHECKS = [
     ("Steam from the lid's middle, holding right -> Spice rack", True, "SpiceRack",
      lambda: scenario_steam(30.0, False)),
     ("Steam from the lid's right edge, holding right (no bump on the rack's underside)", True,
-     "SpiceRack", lambda: scenario_steam(30.35, False)),
+     "SpiceRack+clear", lambda: scenario_steam(30.35, False)),
     ("Walk off the counter onto the sponge, hold right -> Bowl", True, "Bowl",
      lambda: scenario_sponge("walk")),
     ("Running jump off the counter onto the sponge -> Bowl", True, "Bowl",
@@ -161,9 +97,9 @@ CHECKS = [
     ("Walk under the tea towel", True, "",
      lambda: (lambda b: (b, run(WORLD, b, hold(1), seconds=1.5)))(body_at(50.6, 0))),
     ("Wall-jump shaft -> Oil bottle (3.20), pressing on contact", True, "OilBottle",
-     lambda: (lambda b: (b, run(WORLD, b, shaft_climb(1, "OilBottle"), seconds=8)))(body_at(53.6, 0))),
+     lambda: (lambda b: (b, run(WORLD, b, shaft_climb(WORLD, 1, "OilBottle"), seconds=8)))(body_at(53.6, 0))),
     ("Wall-jump shaft -> Oil bottle, pressing 0.25 s late", True, "OilBottle",
-     lambda: (lambda b: (b, run(WORLD, b, shaft_climb(1, "OilBottle", 0.25), seconds=8)))(body_at(53.6, 0))),
+     lambda: (lambda b: (b, run(WORLD, b, shaft_climb(WORLD, 1, "OilBottle", 0.25), seconds=8)))(body_at(53.6, 0))),
     ("Oil bottle -> Wall shelf (flush)", True, "WallShelf",
      lambda: (lambda b: (b, run(WORLD, b, hold(1), seconds=0.6)))(body_at(54.6, 3.2))),
     ("Wall shelf -> Wall clock, ledge grab (+1.10)", False, "WallClock",
@@ -172,24 +108,9 @@ CHECKS = [
      lambda: (lambda b: (b, run(WORLD, b, run_up_and_jump(1, 65.75))))(body_at(65.0, 0))),
     ("Sill -> Latch (+0.85)", True, "Latch",
      lambda: (lambda b: (b, run(WORLD, b, run_up_and_jump(1, 67.05))))(body_at(66.5, 1.1))),
-    ("A single wall cannot be climbed (kick, drift back, kick)", True, "NOT_ABOVE",
-     None),
+    ("A single wall cannot be climbed (kick, drift back, kick)", True, "",
+     lambda: single_wall(WORLD, -2.6, 0, -1)),
 ]
-
-
-def single_wall_test():
-    """Against the fridge side, with nothing opposite in reach, keep steering back into it
-    and pressing jump on every contact. Every kick after the first has to start lower than
-    the first did - a single wall gives one kick's height and no more."""
-    b = body_at(-2.6, 0, facing=-1)
-
-    def policy(body, now):
-        wall = WORLD.touching_wall(body)
-        press = now < DT or (wall is not None and not body.grounded)
-        return -1, press, True
-    run(WORLD, b, policy, seconds=6, until_landed=False)
-    kicks = [e[2] for e in b.events if e[0] == "wall_jump"]
-    return b, kicks
 
 
 def hazard_timing():
@@ -251,67 +172,10 @@ def reveal_framing():
     return rows
 
 
-def longest_safe_stretch(phases):
-    """The longest run of harmless time, going round the cycle."""
-    best = run_ = 0.0
-    for _, seconds, harmful in phases * 2:
-        run_ = 0.0 if harmful else run_ + seconds
-        best = max(best, run_)
-    return min(best, layout.cycle_length(phases))
-
-
-def ever_both_off(a, b, step=0.01):
-    def off(h, time):
-        t = (time + h.get("offset", 0.0)) % layout.cycle_length(h["phases"])
-        for name, seconds, _ in h["phases"]:
-            if t < seconds:
-                return name == "off"
-            t -= seconds
-        return False
-    total = layout.cycle_length(a["phases"]) * 2
-    return any(off(a, i * step) and off(b, i * step) for i in range(int(total / step)))
-
-
 def main():
-    failures = 0
-    rows = []
-    traces = {}
-    for label, required, expect, scenario in CHECKS:
-        if scenario is None:
-            b, kicks = single_wall_test()
-            ok = len(kicks) >= 1 and all(k < kicks[0] for k in kicks[1:])
-            rows.append((label, required, ok,
-                         f"{len(kicks)} kicks, from heights {', '.join(f'{k:.2f}' for k in kicks[:6])}"))
-            continue
-        b, trace = scenario()
-        got = b.on if b.grounded else land_name(b)
-        if expect.startswith("NOT_"):
-            ok = got != expect[4:].capitalize()
-        elif expect:
-            ok = got == expect
-        else:
-            ok = not any(e[0] == "bonk" for e in b.events)
-        if "underside" in label:
-            ok = ok and not any(e[0] == "bonk" for e in b.events)
-        grabs = [e[2] for e in b.events if e[0] == "grab"]
-        detail = f"on {got or '-'}" + (f", grabbed {grabs[0]}" if grabs else "")
-        kicks = [e for e in b.events if e[0] == "wall_jump"]
-        if kicks:
-            detail += f", {len(kicks)} wall jumps"
-        rows.append((label, required, ok, detail))
-        traces[label] = trace
-        if required and not ok:
-            failures += 1
-    for row in hazard_timing() + reveal_framing():
-        rows.append(row)
-        if row[1] and not row[2]:
-            failures += 1
-    width = max(len(r[0]) for r in rows)
-    for label, required, ok, detail in rows:
-        mark = "ok  " if ok else ("FAIL" if required else "miss")
-        print(f"{mark}  {label.ljust(width)}  {detail}")
-    print(f"\n{failures} required move(s) failed." if failures else "\nEvery required move lands.")
-    return failures, rows, traces
+    rows, traces = evaluate(CHECKS)
+    rows += hazard_timing() + reveal_framing()
+    return report(rows), rows, traces
 
 
 if __name__ == "__main__":
