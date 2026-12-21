@@ -348,7 +348,7 @@ repeat. A run writes the same files every time, so a re-run with no drawing chan
 | Props | the grocery bag (its far side with the inside and a baguette; its near side, in front of the Pepper), a lemon, cutting board with chopped pepper, three jars, salt shaker, sugar bowl, pot, steam pot with the lid rattle and the steam, spice rack, sponge, upturned pot with a bowl, plate stack, soap dish, tea towel, oil tin, wall shelf, clock ledge, latch (up, down, base), flowerpot, sprout | ✅ |
 | Hazards | knife blade and handle, burner ring, sputter, flame, drop, falling drip, splash, water | ✅ |
 | Seeds | stay recoloured gems: the gem's Animator sets its sprite every frame, so a seed picture needs its own small prefab | |
-| Enemies (stretch) | cockroach, mouse and rat, each with idle, walk, attack, hurt and death | |
+| Enemies (stretch) | cockroach, mouse and rat, each with idle, walk, attack, hurt and death. `Tools/animals` draws the street's and the field's animals this way, with a prefab each; the kitchen's three can follow | |
 
 The hazards change look by switching one picture for another per phase; frame-by-frame animation
 can come later through the `animationState` each phase already has.

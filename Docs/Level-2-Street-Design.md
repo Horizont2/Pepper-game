@@ -171,10 +171,17 @@ quest for now (see the kitchen document's open question 10).
 
 ## 8. Enemies, checkpoints and the camera
 
-| Enemy | Placeholder prefab | Where | Role |
+| Enemy | Prefab (the fight of) | Where | Role |
 |---|---|---|---|
-| Pigeon | Pig | S1, x 21.6–26.2 | in front of the bench, after the shoes |
-| Cat | Bear | S4, x 59.4–63.8 | guards the way to the truck |
+| Pigeon | `Pigeon` (Pig's) | S1, x 21.6–26.2 | in front of the bench, after the shoes; pecks |
+| Cat | `Cat` (Bear's) | S4, x 59.4–63.8 | guards the way to the truck; swipes |
+
+The animals are drawn by `Tools/animals` (see `Docs/img/animals.png`): each has its walk, attack,
+hurt and death frames, played by its own Animator. `ToasterAI` plays the attack as the wind-up
+starts, so the strike lands with the hit; `HitFeedback` plays the flinch on every hit, and
+`EnemyDeath` plays it keeling over onto its back (the body stays shown, under the burst). Each
+prefab keeps the fight of the placeholder it replaced - health, damage, speeds and timing - with
+its collider fitted to the drawn body and its reach moved out by as much as the body is wider.
 
 - **Spawn** on the ledge outside the kitchen window, where a death in S0 puts the Pepper back; the
   way in plays once, as the scene starts. **CP1** after the shoes, **CP2** on the far
@@ -274,7 +281,9 @@ tuning read from the Player in Lvl2. Current result: **every required move lands
 
 ## 11. Open questions
 
-1. **The animals:** a pigeon and a cat are placeholders (Pig, Bear) for now. Who draws them?
+1. ~~**The animals:** a pigeon and a cat are placeholders (Pig, Bear) for now. Who draws them?~~
+   Drawn (`Tools/animals`), with walk, attack, hurt and death frames. Gabi and Maryś can paint over
+   the frames at the same size (`Assets/Art/Animals/<Animal>/Frames`).
 2. ~~**The exit:** the field's scene does not exist yet, so the way out ends in the crate.~~ The
    way out loads the field ([Level 3](Level-3-Field-Design.md)).
 3. ~~**What carries over between scenes:** health, gems, the seeds?~~ The gems carry over

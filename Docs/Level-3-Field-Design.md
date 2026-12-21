@@ -180,11 +180,18 @@ Figma UI. Without all three, the Pepper still goes home: the planting is skipped
 
 ## 8. Enemies, checkpoints and the camera
 
-| Enemy | Placeholder prefab | Where | Role |
+| Enemy | Prefab (the fight of) | Where | Role |
 |---|---|---|---|
-| Beetle | Bettle | S1, x 21.8–25.6 | after the tree, before CP1 |
-| Field mouse | Opossum | S2, x 38.6–41.6 | under the water tower |
-| Crow | Bear | S4, x 63.0–66.8 | guards the way home |
+| Beetle | `Beetle` (Bettle's) | S1, x 21.8–25.6 | after the tree, before CP1; rams with its horn |
+| Field mouse | `FieldMouse` (Opossum's) | S2, x 38.6–41.6 | under the water tower; bites |
+| Crow | `Crow` (Bear's) | S4, x 63.0–66.8 | guards the way home; wings up, pecks |
+
+The animals are drawn by `Tools/animals` (see `Docs/img/animals.png`): each has its walk, attack,
+hurt and death frames, played by its own Animator. `ToasterAI` plays the attack as the wind-up
+starts, so the strike lands with the hit; `HitFeedback` plays the flinch on every hit, and
+`EnemyDeath` plays it keeling over onto its back (the body stays shown, under the burst). Each
+prefab keeps the fight of the placeholder it replaced - health, damage, speeds and timing - with
+its collider fitted to the drawn body and its reach moved out by as much as the body is wider.
 
 - **Spawn** on the crate by the hedge, where a death in S0 puts the Pepper back; the way in plays
   once, as the scene starts. **CP1** at the end of the orchard, **CP2** after the field
@@ -288,8 +295,9 @@ tuning read from the Player in Lvl3. Current result: **every required move lands
 
 ## 11. Open questions
 
-1. **The animals:** a beetle, a field mouse and a crow are placeholders (Bettle, Opossum, Bear) for
-   now. Who draws them?
+1. ~~**The animals:** a beetle, a field mouse and a crow are placeholders (Bettle, Opossum, Bear) for
+   now. Who draws them?~~ Drawn (`Tools/animals`), with walk, attack, hurt and death frames. Gabi
+   and Maryś can paint over the frames at the same size (`Assets/Art/Animals/<Animal>/Frames`).
 2. **The end of the demo:** the way home ends the demo. The fade and the end card on `LevelExit` are
    UI and come from the Figma designs; until they exist the demo ends on the Pepper settling into the
    soil, with the sprouts beside it.

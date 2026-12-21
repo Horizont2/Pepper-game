@@ -98,11 +98,11 @@ HAZARDS = [
 HAZARD_MARKERS = [(29.0, ROAD), (33.0, ROAD)]
 
 # --- Enemies ------------------------------------------------------------------------------
-# (name, placeholder prefab, patrol x0, patrol x1, y). The prefabs stand in until the street's
-# animals are drawn.
+# (name, prefab, patrol x0, patrol x1, y). The animals are drawn by Tools/animals; each keeps
+# the fight of the placeholder it replaced (Pig, Bear), which the street was tuned around.
 ENEMIES = [
-    ("Pigeon", "Pig", 21.6, 26.2, 0.0),
-    ("Cat", "Bear", 59.4, 63.8, 0.0),
+    ("Pigeon", "Pigeon", 21.6, 26.2, 0.0),
+    ("Cat", "Cat", 59.4, 63.8, 0.0),
 ]
 
 # --- Checkpoints and spawn ----------------------------------------------------------------

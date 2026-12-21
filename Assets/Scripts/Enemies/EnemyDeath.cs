@@ -30,6 +30,17 @@ public class EnemyDeath : MonoBehaviour
     [SerializeField] private float destroyDelay = 0.6f;
     [Tooltip("Hide the body as the burst starts. Off if the death animation is on the body itself.")]
     [SerializeField] private bool hideBodyOnDeath = true;
+    [Tooltip("Optional. Plays Death Anim Name on it as it dies: the animal keeling over, drawn " +
+             "into its frames. Turn Hide Body On Death off to see it.")]
+    [SerializeField] private Animator animator;
+    [SerializeField] private string deathAnimName;
+
+    private int deathAnimHash;
+
+    private void Awake()
+    {
+        deathAnimHash = HitFeedback.AnimHash(animator, deathAnimName, this);
+    }
 
     private void OnEnable()
     {
@@ -59,6 +70,7 @@ public class EnemyDeath : MonoBehaviour
         }
 
         if (hideBodyOnDeath && spriteRenderer != null) spriteRenderer.enabled = false;
+        else if (deathAnimHash != 0) animator.Play(deathAnimHash, 0, 0f);
 
         // Both bursts ship inactive on the prefab and start themselves when switched on
         if (deathFx != null) deathFx.SetActive(true);

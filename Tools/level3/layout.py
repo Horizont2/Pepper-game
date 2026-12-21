@@ -90,12 +90,13 @@ HAZARDS = [
 HAZARD_MARKERS = [(28.0, 0.0), (33.0, 0.0)]
 
 # --- Enemies ------------------------------------------------------------------------------
-# (name, placeholder prefab, patrol x0, patrol x1, y). The prefabs stand in until the field's
-# animals are drawn.
+# (name, prefab, patrol x0, patrol x1, y). The animals are drawn by Tools/animals; each keeps
+# the fight of the placeholder it replaced (Bettle, Opossum, Bear), which the field was tuned
+# around.
 ENEMIES = [
-    ("Beetle", "Bettle", 21.8, 25.6, 0.0),
-    ("FieldMouse", "Opossum", 38.6, 41.6, 0.0),
-    ("Crow", "Bear", 63.0, 66.8, 0.6),
+    ("Beetle", "Beetle", 21.8, 25.6, 0.0),
+    ("FieldMouse", "FieldMouse", 38.6, 41.6, 0.0),
+    ("Crow", "Crow", 63.0, 66.8, 0.6),
 ]
 
 # --- Checkpoints and spawn ----------------------------------------------------------------

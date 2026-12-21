@@ -413,7 +413,9 @@ def light_shaft_prefab():
 
 # The enemy prefabs number their objects alike: 50110000000000N0 01 the GameObject, 02 its
 # Transform, 08 the ToasterAI.
-ENEMY_NUMBERS = {"Opossum": 0, "Dog": 1, "Bettle": 2, "Slimer": 3, "Dino": 4, "Pig": 5, "Bear": 6}
+# The placeholders, then the drawn animals (Tools/animals/build_animals.py numbers them the same)
+ENEMY_NUMBERS = {"Opossum": 0, "Dog": 1, "Bettle": 2, "Slimer": 3, "Dino": 4, "Pig": 5, "Bear": 6,
+                 "Pigeon": 7, "Cat": 8, "Beetle": 9, "FieldMouse": 10, "Crow": 11}
 
 
 def enemy_prefab(name):

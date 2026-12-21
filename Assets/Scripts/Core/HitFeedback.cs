@@ -27,6 +27,10 @@ public class HitFeedback : MonoBehaviour
              "up was silent, which made a health pickup feel like it had not worked.")]
     [SerializeField] private SpriteSheetEffect healEffect;
     [SerializeField] private Color healColor = new Color(0.55f, 1f, 0.62f, 1f);
+    [Tooltip("Optional. Plays Hurt Anim Name on it from the start on every hit: a flinch drawn " +
+             "into the animal's frames. Empty, or the state missing, plays nothing.")]
+    [SerializeField] private Animator animator;
+    [SerializeField] private string hurtAnimName;
 
     [Header("Camera (only when gameFeel is set)")]
     [SerializeField] private float hitStopDuration = 0.04f;
@@ -73,11 +77,27 @@ public class HitFeedback : MonoBehaviour
     private Coroutine knockbackRoutine;
     private Coroutine staggerRoutine;
     private Coroutine tellRoutine;
+    private int hurtAnimHash;
 
     private void Awake()
     {
         if (health == null) Debug.LogError($"[HitFeedback] health is not assigned on '{name}'.", this);
         if (spriteRenderer != null) originalColor = spriteRenderer.color;
+        hurtAnimHash = AnimHash(animator, hurtAnimName, this);
+    }
+
+    /// <summary>
+    /// The state's hash, or 0 if there is nothing to play. Animator.Play on a missing state
+    /// fails silently, so a misspelt name is reported here, once.
+    /// </summary>
+    public static int AnimHash(Animator animator, string state, Object owner)
+    {
+        if (animator == null || string.IsNullOrEmpty(state)) return 0;
+        int hash = Animator.StringToHash(state);
+        if (animator.runtimeAnimatorController != null && animator.HasState(0, hash)) return hash;
+        Debug.LogWarning($"[{owner.GetType().Name}] No state '{state}' on the Animator of '{owner.name}' " +
+                         "(Base Layer). It will never play.", owner);
+        return 0;
     }
 
     private void OnEnable()
@@ -186,6 +206,8 @@ public class HitFeedback : MonoBehaviour
 
         // Thrown the same way the blow went, so the spray reads as coming off the impact
         if (debris != null) debris.Play(away);
+
+        if (hurtAnimHash != 0) animator.Play(hurtAnimHash, 0, 0f);
 
         if (spriteRenderer != null && !isStaggered)
         {
