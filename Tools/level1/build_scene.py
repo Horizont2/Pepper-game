@@ -847,6 +847,7 @@ def build_quest(quest, seeds, light_shaft):
         ("seeds", ref(seeds)), ("seedsNeeded", len(layout.SEEDS)), ("sprout", ref(sprout.tr)),
         ("plantDelay", 0.4), ("growTime", 0.45), ("admireTime", 1.1),
         ("fade", ref(0)), ("fadeDelay", 0.4), ("fadeTime", 1.2), ("endCard", ref(0)),
+        ("nextScene", layout.NEXT_SCENE),
         ("onExitStarted", unity_event([sound("PlayLevelComplete")])),
         ("onSprouted", unity_event([sound("PlaySprout", sprout.tr)])), ("onFinished", unity_event())])
 

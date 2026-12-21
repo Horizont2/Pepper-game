@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// The way out of the level. Its object stays off until the window opens; walking into it
@@ -8,11 +9,14 @@ using UnityEngine.Events;
 ///
 /// The sequence: the controls go. With all the seeds, the Pepper walks over to the flowerpot
 /// and plants them, and a sprout pops up. Then it hops onto the window's bottom rail and goes
-/// out into the garden, getting smaller as it goes. The screen fades and the end card shows.
+/// out, getting smaller as it goes. The screen fades and the next scene loads: out of the
+/// kitchen window is the street, and past the street the field the Pepper is going home to.
+/// The last level's exit shows the end card instead.
 ///
 /// The fade and the end card are UI, and the UI comes from the Figma designs: both are scene
 /// objects assigned here, never built in code. This only drives the fade's alpha and switches
-/// the card on. Without them the sequence still plays and ends on the open window.
+/// the card on. Without them, and with no next scene, the sequence still plays and ends on
+/// the open window.
 ///
 /// The Pepper is moved as a kinematic body with its velocity set each physics step, so the
 /// animator, which reads the velocity, plays the run, the jump and the fall by itself.
@@ -26,7 +30,7 @@ public class LevelExit : MonoBehaviour
     [SerializeField] private PepperParry parry;
     [SerializeField] private HealthComponent playerHealth;
     [SerializeField] private Rigidbody2D playerBody;
-    [Tooltip("Optional. Faded out as the Pepper goes into the garden.")]
+    [Tooltip("Optional. Faded out as the Pepper goes out of the window.")]
     [SerializeField] private SpriteRenderer playerSprite;
 
     [Header("The way out")]
@@ -40,7 +44,7 @@ public class LevelExit : MonoBehaviour
     [Tooltip("How high the hop rises above where it starts.")]
     [SerializeField] private float hopHeight = 0.8f;
     [SerializeField] private float hopTime = 0.5f;
-    [Tooltip("Out into the garden: the Pepper rises a little and shrinks, as if walking away " +
+    [Tooltip("Out of the window: the Pepper rises a little and shrinks, as if walking away " +
              "into the distance, over this long.")]
     [SerializeField] private float outTime = 0.7f;
     [SerializeField] private float outRise = 0.35f;
@@ -67,8 +71,13 @@ public class LevelExit : MonoBehaviour
     [SerializeField] private CanvasGroup fade;
     [SerializeField] private float fadeDelay = 0.4f;
     [SerializeField] private float fadeTime = 1.2f;
-    [Tooltip("Optional. The end card from the Figma UI, switched on after the fade.")]
+    [Tooltip("Optional, for the last level. The end card from the Figma UI, switched on after the fade.")]
     [SerializeField] private GameObject endCard;
+
+    [Header("Next")]
+    [Tooltip("The scene this way out leads to, loaded after the fade: the kitchen's is the street. " +
+             "Empty until that scene exists. It has to be in the Build Settings' scene list.")]
+    [SerializeField] private string nextScene;
 
     [Header("Events")]
     [Tooltip("The controls have just gone. The music's ending cue goes here.")]
@@ -95,6 +104,8 @@ public class LevelExit : MonoBehaviour
         if (playerBody == null) Debug.LogError($"[LevelExit] playerBody is not assigned on '{name}'.", this);
         if (trigger == null) Debug.LogError($"[LevelExit] trigger is not assigned on '{name}'.", this);
         if (hopTarget == null) Debug.LogWarning($"[LevelExit] hopTarget is not assigned on '{name}'; the Pepper will leave from where it stands.", this);
+        if (!string.IsNullOrEmpty(nextScene) && !Application.CanStreamedLevelBeLoaded(nextScene))
+            Debug.LogError($"[LevelExit] the next scene '{nextScene}' is not in the Build Settings' scene list; nothing will load.", this);
     }
 
     private void OnDisable()
@@ -164,6 +175,8 @@ public class LevelExit : MonoBehaviour
 
         if (endCard != null) endCard.SetActive(true);
         onFinished.Invoke();
+
+        if (!string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(nextScene);
     }
 
     /// <summary>Everything that could be mid-action is cancelled, then switched off - as on a death.</summary>

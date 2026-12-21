@@ -3,11 +3,11 @@ using UnityEngine.Events;
 
 /// <summary>
 /// The kitchen window. Shut, it is the goal the player has been walking toward; opened by
-/// the latch, it swings out into the garden, the evening light comes in and the way out
+/// the latch, it swings out toward the street, the evening light comes in and the way out
 /// goes live.
 ///
-/// Opening is a swap between scene objects, wired in the Inspector: the shut glass goes,
-/// the open view, the light, the leaves and the exit zone come. Nothing is spawned.
+/// Opening is a swap between scene objects, wired in the Inspector: the shut sashes go, the
+/// open ones, the light, the leaves and the exit zone come. Nothing is spawned.
 ///
 /// The swing: a casement opening outward is seen from inside as its sash narrowing toward
 /// the hinge. Each sash is a transform whose pivot is its hinge and whose resting x scale
@@ -17,10 +17,10 @@ using UnityEngine.Events;
 public class WindowGate : MonoBehaviour
 {
     [Header("Swap")]
-    [Tooltip("Shown while shut and hidden once open: the glass and its bars.")]
+    [Tooltip("Shown while shut and hidden once open: the shut sashes.")]
     [SerializeField] private GameObject[] hideWhenOpen;
-    [Tooltip("Hidden while shut and shown once open: the garden, the sashes, the evening " +
-             "light, the leaves, the exit zone.")]
+    [Tooltip("Hidden while shut and shown once open: the open sashes, the evening light, " +
+             "the leaves, the exit zone.")]
     [SerializeField] private GameObject[] showWhenOpen;
 
     [Header("Swing")]

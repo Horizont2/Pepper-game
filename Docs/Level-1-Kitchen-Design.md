@@ -19,8 +19,11 @@ vegetables. The only way out is the window at the far end of the kitchen, so it 
 over the spice jars, across a lit stove, through the sink, and up a tower of bottles to a wall shelf.
 From the shelf it drops to the counter in front of the window, gets past the rat that lives there,
 climbs onto the sill and kicks the latch open. The window swings out, the evening light floods in,
-and the Pepper hops out into the garden. Three seeds from the chopped peppers lie hidden along the
+and the Pepper hops out onto the street. Three seeds from the chopped peppers lie hidden along the
 way. Bring all three, and the Pepper plants them in the flowerpot on the sill before it leaves.
+
+The kitchen is the first of three scenes. Out of the window is the street, and past the street
+the field: by the lore, the Pepper is going home to the field it came from.
 
 **Length:** 6–8 minutes for a first run, about 2 minutes for a run that knows the way.
 **Width:** 77 units of counter, in six sections. A section fits on one to two screens
@@ -35,7 +38,8 @@ way. Bring all three, and the Pepper plants them in the flowerpot on the sill be
 3. **One fight that matters:** the rat in front of the window.
 4. **A reason to look around:** three seeds, each one step off the main route, each with its own
    small skill test.
-5. **End on a picture, not a menu:** the window opening is the payoff of the demo.
+5. **End on a picture, not a menu:** the window opening is the kitchen's payoff, and the street
+   behind it is the next scene.
 
 ## 3. Look
 
@@ -216,10 +220,12 @@ have learned it, not a requirement.
 | Reveal | S4, CP3 | The camera eases right: the window, shut. |
 | Obstacle | S5 | The rat between the shelf and the sill. |
 | Action | S5 | Grab the sill, land on the latch. The window swings open. |
-| Exit | S5 | Walk into the light. Control is taken away, the Pepper hops onto the frame and out, the screen fades to the garden, end card. |
+| Exit | S5 | Walk into the light. Control is taken away, the Pepper hops onto the frame and out, the screen fades and the street scene loads. |
 
-All feedback is in the world. The level shows no quest text on screen. The end card comes from the
-Figma UI, like the rest of the interface.
+All feedback is in the world. The level shows no quest text on screen. The fade comes from the
+Figma UI, like the rest of the interface, and so does the end card, which belongs to the field at
+the end of the journey. The next scene is `NEXT_SCENE` in `layout.py`, written into `LevelExit`
+by the build; it stays empty until the street scene exists and is in the Build Settings.
 
 ### Side — The lost seeds
 
@@ -273,7 +279,7 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `KillZone` + `HazardMarker` ✅ | Water: −20 HP, then back to the last marker touched. | The markers are wired into the kill zone in the Inspector. Uses the new `PepperController.PlaceAt(Vector2)`. |
 | `LatchLever` ✅ | Knocked flat by a landing on top, once: the upright collider switches off, the down pose swings flat from its hinge, and its `onPulled` UnityEvent fires. | Two poses and a sound. In the scene `onPulled` calls `WindowGate.Open`, wired in the Inspector. |
 | `WindowGate` ✅ | Hides the shut sashes, shows the open ones (with the evening light and the leaves) and the exit zone, and swings the sashes from full width, where they look the same as shut, to their open look. The garden is behind the glass all along. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
-| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out into the garden (it rises, shrinks and fades). Then the fade and the end card. | The fade (a `CanvasGroup`) and the end card are left empty until the Figma UI has them: the sequence plays without them and ends on the open window. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
+| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out through the window (it rises, shrinks and fades). Then the fade, and the next scene loads: the street. | The fade (a `CanvasGroup`) is left empty until the Figma UI has it, and the next scene until the street exists: the sequence plays without them and ends on the open window. The end card is for the last level's exit. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
 | Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
 | `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
 | `ParallaxLayer` ✅ | Allows a negative factor for the foreground layer. | Both factors now run from -1 to 1. |
@@ -295,7 +301,7 @@ The build writes everything from `layout.py`: the room and the props on the Grou
 showing its picture from `Assets/Art/Kitchen`, the back wall and what hangs on it, the sink (water,
 sponge, markers), the steam pot, the timed hazards with a picture per phase, the pickups (seeds count into their own
 `Kitchen/Quest/SeedCounter`), the checkpoints and the three enemies with their patrol points. Under
-`Kitchen/Quest` it builds the way out: the window (shut, and open with the garden, the sashes, the
+`Kitchen/Quest` it builds the way out: the window (the view behind the glass, shut, and open with the sashes, the
 evening light and the leaves), the latch wired to it, the flowerpot with its sprout, the exit with
 its stand and hop points, and the camera reveal with its own Cinemachine camera. It
 also moves the Player, PlayerSpawn, the camera bounds and the ambience into the kitchen, and switches
@@ -433,7 +439,9 @@ last the sink (it becomes a plain jump).
 
 ## 13. Open questions
 
-1. **The goal:** escape through the window into the garden. Does the team agree?
+1. ~~**The goal:** escape through the window into the garden.~~ Settled: through the window onto
+   the street, and from there to the field the Pepper goes home to, as the lore has it. The street
+   and the field are scenes of their own.
 2. **The player character:** it is still the Warrior placeholder. Who draws the pepper, and by when?
 3. **The enemies:** kitchen pests (cockroach, mouse, rat), or walking kitchen appliances?
 4. **Hazards and enemies:** should the knife and the burners hurt enemies too? Luring the
@@ -443,3 +451,12 @@ last the sink (it becomes a plain jump).
 7. ~~**The scene:** build the kitchen into Lvl1 and move the blockout course to a Sandbox scene,
    or the other way round?~~ Done the recommended way: the kitchen is Lvl1, the blockout is Sandbox.
 8. **Testing over the holidays:** who can play a build, and on which days?
+9. **The street and the field:** are they in the 7 January demo, and who designs them? The
+   kitchen took a day to build from `layout.py` and `draw_art.py`; the same tools can make the
+   other two.
+10. **Where the seeds are planted:** in the kitchen's flowerpot, as built, or carried home and
+    planted in the field? By the lore the field is the stronger ending, but then the seeds, the
+    gems and the health have to carry over from scene to scene: a small shared asset that each
+    scene's objects point at in the Inspector, with nothing looked up at runtime.
+11. **The view from the window:** it shows a garden at sunset. Once the street's look is
+    settled, it should show the street, with the field on the horizon as the goal.
