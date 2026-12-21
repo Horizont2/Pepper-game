@@ -47,6 +47,7 @@ IRON, IRON_LIGHT = "#4E5560", "#6E7682"
 WARM = "#FFD58A"
 PAPRIKA, PEPPER_GREEN, PEPPER_YELLOW = "#D4362A", "#769652", "#E8AE2E"
 BRICK, ROOF = "#C98B6B", "#9C5A43"
+TRUCK, TRUCK_DARK, TRUCK_LIGHT = "#7FA7A0", "#628B84", "#A3C4BE"    # the street's truck
 
 
 def solid_size(name):
@@ -232,6 +233,38 @@ def fallen_crate(c):
     crate(c, 0.01, 0.0, c.w - 0.01, c.h - 0.08)
     for x, col in ((0.4, PAPRIKA), (0.95, PEPPER_GREEN)):
         c.ellipse(x - 0.12, c.h - 0.2, x + 0.12, c.h - 0.0, fill=col, line=INK, width=0.01)
+
+
+TRUCK_BOX = layout.TRUCK
+
+
+@asset("truck_far", "Props", TRUCK_BOX["x1"] - TRUCK_BOX["x0"], TRUCK_BOX["y1"] - TRUCK_BOX["y0"], WALL_PPU)
+def truck_far(c):
+    """The farmer's truck driving back to town, far off and facing the way it goes: the cab,
+    the bed with the crates the Pepper came in, a puff of exhaust behind. The pepper plants in
+    front hide its wheels."""
+    w = c.w
+    ink = 0.012
+    for x, y, r, alpha in ((w - 0.18, 0.36, 0.09, 120), (w - 0.08, 0.5, 0.07, 80)):         # exhaust
+        c.ellipse(x - r, y - r, x + r, y + r, fill=(206, 200, 210, alpha), line=None)
+    r = TRUCK_BOX["wheels"] / 2 - 0.01
+    for x in (0.5, 2.0):                                                                        # wheels
+        c.ellipse(x - r, 0.02, x + r, 0.02 + 2 * r, fill="#2F3238", line=INK, width=ink)
+        c.ellipse(x - 0.4 * r, 0.02 + 0.6 * r, x + 0.4 * r, 0.02 + 1.4 * r, fill="#C9CDD2", line=None)
+    c.rect(0.1, 0.3, 2.3, 0.4, fill=mix(TRUCK_DARK, INK, 0.4), line=None)                     # chassis
+    c.rect(0.85, 0.36, 2.3, 0.95, fill=TRUCK, line=INK, width=ink, r=0.02)                     # the bed
+    for y in (0.45, 0.68):
+        c.rect(0.92, y, 2.24, y + 0.17, fill=WOOD, line=INK, width=0.008, r=0.01)
+    c.rect(2.24, 0.6, 2.3, 0.72, fill=PAPRIKA, line=None)                                       # tail lamp
+    for x0, x1, top in ((1.02, 1.42, 1.26), (1.48, 1.88, 1.2), (1.1, 1.36, 1.46)):             # crates
+        bottom = 0.95 if top < 1.4 else 1.26
+        c.rect(x0, bottom, x1, top, fill=WOOD_LIGHT, line=INK, width=ink, r=0.01)
+        c.line([(x0 + 0.04, (bottom + top) / 2), (x1 - 0.04, (bottom + top) / 2)], colour=WOOD_DARK, width=0.01)
+    c.poly([(0.06, 0.36), (0.06, 0.78), (0.22, 0.82), (0.3, 1.32), (0.84, 1.32), (0.84, 0.36)],
+           fill=TRUCK, line=INK, width=ink)                                                     # the cab
+    c.poly([(0.34, 0.88), (0.39, 1.24), (0.77, 1.24), (0.77, 0.88)], fill="#F3C89A", line=INK, width=0.008)
+    c.line([(0.34, 1.29), (0.8, 1.29)], colour=TRUCK_LIGHT, width=0.014)
+    c.ellipse(0.03, 0.55, 0.13, 0.65, fill=WARM, line=None)                                     # headlight
 
 
 @asset("stone_wall", "Props", *solid_size("StoneWall"), PROP_PPU)

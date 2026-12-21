@@ -103,7 +103,11 @@ camera can show, that no edge of a far picture comes into sight.
 
 ### S0 — Field gate (x −5 → 10)
 
-The Pepper starts on the crate the farmer set down by the hedge, a pepper or two still in it. A walk
+The level opens where the street's left off: the Pepper is down in the crate the farmer set down by
+the hedge, a pepper or two still in it, while the truck drives back to town along the farm road
+behind the pepper plants. The Pepper peeks over the rim, hops up onto the crate, and the controls are
+the player's (`Field/Entrance`, a `LevelEntrance`, about 2 s); the truck goes on behind the hedge
+and is switched off. The crate draws in front of the Pepper, so it climbs out from inside. A walk
 off onto the field, a dry-stone wall to hop over, two gems. No enemies, no hazards: the field at
 sunset, a breath after the street.
 
@@ -173,7 +177,8 @@ Figma UI. Without all three, the Pepper still goes home: the planting is skipped
 | Field mouse | Opossum | S2, x 38.6–41.6 | under the water tower |
 | Crow | Bear | S4, x 63.0–66.8 | guards the way home |
 
-- **Spawn** on the crate by the hedge. **CP1** at the end of the orchard, **CP2** after the field
+- **Spawn** on the crate by the hedge, where a death in S0 puts the Pepper back; the way in plays
+  once, as the scene starts. **CP1** at the end of the orchard, **CP2** after the field
   mouse, **CP3** on the shed roof.
 - **The ditch** is not death: −20 HP and back to the nearer marker, before or after it.
 - **Camera bounds:** x −5 → 72, y −1.8 → 7.0.
@@ -234,6 +239,9 @@ kitchen's, they fade with the distance from the camera.
 | Sprout | the sprouts come up | `LevelExit` (`onSprouted`) |
 | Level Complete | the Pepper reaches the soft soil | `LevelExit` (`onExitStarted`) |
 
+`LevelEntrance` has `onStarted`, `onLanded` and `onFinished` for the way in, empty for now: the
+truck's engine pulling away goes in `onStarted`.
+
 The field's ambience (crickets, a far-off tractor, wind in the crop) goes in the Lvl3
 `AudioManager`'s Ambience slot, which today still holds the kitchen's.
 
@@ -264,6 +272,8 @@ tuning read from the Player in Lvl3. Current result: **every required move lands
 | The sky fills every view / the hills span every view | 0.40 / 7.42 to spare |
 | The hills' foot stays behind the pepper plants | 0.60 to spare |
 | The sun behind the mother plant, seen from the way home | x 70.6 |
+| The Pepper starts hidden in the crate, peeks over its rim, lands on it | 0.46 under, 0.14 over |
+| The truck's wheels stay behind the pepper plants; it drives out behind the hedge | 0.03 to spare; ends at x −5.2 |
 
 ## 11. Open questions
 

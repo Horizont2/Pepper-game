@@ -57,8 +57,9 @@ DITCH_MUD = "#4A3226"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0. The soft soil at the plant's foot
 # draws in front of the Pepper, so it settles into it.
-ORDER = dict(sky=-120, hills=-116, farmhouse=-114, crops=-112, tree=-108, scarecrow=-106, tower=-104,
-             back_props=-100, ditch=-1, room=0, tops=1, props=1, sprouts=4, hazards=3, water=4, soil_front=5)
+ORDER = dict(sky=-120, hills=-116, farmhouse=-114, truck=-113, crops=-112, tree=-108, scarecrow=-106,
+             tower=-104, back_props=-100, ditch=-1, room=0, tops=1, props=1, sprouts=4, hazards=3, water=4,
+             soil_front=5, crate_front=5)
 
 
 # --- The backdrop -------------------------------------------------------------------------
@@ -121,7 +122,9 @@ def build_solids(field):
             if name in GRASSED:
                 art_node("Grass", node, "grass_top", x0, x1, y1 - 0.13, y1 + 0.11, ORDER["tops"])
         else:
-            solid_node(name, props, x0, x1, y0, y1, art, ORDER["props"])
+            # The crate the Pepper starts in draws in front of it, so it climbs out from inside
+            order = ORDER["crate_front"] if name == "FallenCrate" else ORDER["props"]
+            solid_node(name, props, x0, x1, y0, y1, art, order)
 
     # The ditch's banks behind the water, dark and wet
     floor = layout.solid("DitchFloor")
@@ -228,6 +231,22 @@ def build_quest(field, seeds):
     return [sprite_doc]
 
 
+def build_entrance(field):
+    """The way in: up out of the crate the farmer set down at the gate, the truck pulling away
+    behind the pepper plants."""
+    sprite_ref, _ = scene.player_sprite()
+    ent, truck = layout.ENTRANCE, layout.TRUCK
+    entrance = Node("Entrance", field, (ent["step"][0], ent["step"][1] + FEET))
+    start = Node("From", entrance, (ent["start"][0], ent["start"][1] + FEET))
+    step = Node("StepOut", entrance, (ent["step"][0], ent["step"][1] + FEET))
+    land = Node("LandOn", entrance, (ent["land"][0], ent["land"][1] + FEET))
+    lorry = art_node("Truck", entrance, "truck_far", truck["x0"], truck["x1"], truck["y0"], truck["y1"],
+                     ORDER["truck"])
+    scene.level_entrance(entrance, sprite_ref, start.tr, step.tr, land.tr, start_delay=0.9, come_time=0.5,
+                         hop_height=0.45, hop_time=0.45,
+                         props=[(lorry.tr, (truck["travel"], 0.0), 0.0, truck["time"], True, True)])
+
+
 def build_field():
     """The Field hierarchy, plus the nodes and instances that hang under Enemies."""
     field = Node("Field")
@@ -240,6 +259,7 @@ def build_field():
     scene.pickups(Node("Pickups", field), layout.GEMS, layout.CHERRIES, layout.SEEDS, seeds)
     scene.checkpoints(Node("Checkpoints", field), layout.CHECKPOINTS)
     extras = build_quest(field, seeds)
+    build_entrance(field)
 
     # Fireflies coming out over the field, around the camera wherever it is
     scene.drifters(field, "Fireflies", "Firefly", layout.SPAWN, "firefly", 9, (9.0, 4.5),

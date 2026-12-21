@@ -617,6 +617,28 @@ def level_exit(node, trigger, sprite, stand, hop, next_scene, seeds=0, seeds_nee
         ("onSprouted", unity_event(on_sprouted)), ("onFinished", unity_event(on_finished))])
 
 
+def level_entrance(node, sprite, start, step, land, from_scale=1.0, fade_in=False, start_delay=0.3,
+                   come_time=0.6, hop_height=0.5, hop_time=0.45, settle_time=0.15, props=(),
+                   on_started=(), on_landed=(), on_finished=()):
+    """The LevelEntrance: the Pepper appears at start, comes forward to step, growing from
+    from_scale (and fading in), hops to land, and the controls are back. start, step and land
+    are Transforms. props move meanwhile, each (transform, travel, delay, time, accelerate,
+    switch off after)."""
+    moves = "".join(f"\n  - target: {ref(target)}\n    travel: {vec2(*travel)}\n    delay: {num(delay)}\n"
+                    f"    time: {num(time)}\n    accelerate: {1 if accelerate else 0}\n"
+                    f"    switchOffAfter: {1 if switch_off else 0}"
+                    for target, travel, delay, time, accelerate, switch_off in props) or "[]"
+    return node.script("Assets/Scripts/World/LevelEntrance.cs", "LevelEntrance", [
+        ("player", ref(PLAYER_CONTROLLER)), ("combat", ref(PLAYER_COMBAT)), ("parry", ref(PLAYER_PARRY)),
+        ("playerHealth", ref(PLAYER_HEALTH)), ("playerBody", ref(PLAYER_BODY)), ("playerSprite", ref(sprite)),
+        ("from", ref(start)), ("fromScale", num(from_scale)), ("fadeIn", 1 if fade_in else 0),
+        ("stepOut", ref(step)), ("startDelay", num(start_delay)), ("comeTime", num(come_time)),
+        ("landOn", ref(land)), ("hopHeight", num(hop_height)), ("hopTime", num(hop_time)),
+        ("settleTime", num(settle_time)), ("props", moves),
+        ("onStarted", unity_event(on_started)), ("onLanded", unity_event(on_landed)),
+        ("onFinished", unity_event(on_finished))])
+
+
 def reveal_camera(parent, zone, at, ortho_size, screen_x):
     """A zone that hands the view to a second Cinemachine camera while the Pepper stands in
     it: further back, with the Pepper off centre by screen_x, confined like the main one."""

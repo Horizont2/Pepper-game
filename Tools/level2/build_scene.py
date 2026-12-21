@@ -305,6 +305,20 @@ def build_quest(street):
     return [sprite_doc]
 
 
+def build_entrance(street):
+    """The way in: out of the kitchen window, where the kitchen's way out left off. The Pepper
+    comes forward from the counter inside, growing and fading in, onto the window's stone sill,
+    and hops down onto the ledge."""
+    sprite_ref, _ = scene.player_sprite()
+    ent = layout.ENTRANCE
+    entrance = Node("Entrance", street, (ent["step"][0], ent["step"][1] + FEET))
+    start = Node("From", entrance, (ent["start"][0], ent["start"][1] + FEET * ent["from_scale"]))
+    step = Node("StepOut", entrance, (ent["step"][0], ent["step"][1] + FEET))
+    land = Node("LandOn", entrance, (ent["land"][0], ent["land"][1] + FEET))
+    scene.level_entrance(entrance, sprite_ref, start.tr, step.tr, land.tr, from_scale=ent["from_scale"],
+                         fade_in=True, start_delay=0.4, come_time=0.7, hop_height=0.4, hop_time=0.42)
+
+
 def build_street():
     """The Street hierarchy, plus the nodes and instances that hang under Enemies."""
     street = Node("Street")
@@ -316,6 +330,7 @@ def build_street():
     scene.pickups(pickups, layout.GEMS, layout.CHERRIES)
     scene.checkpoints(Node("Checkpoints", street), layout.CHECKPOINTS)
     extras = build_quest(street)
+    build_entrance(street)
 
     # Leaves blowing down the street, around the camera wherever it is
     scene.drifters(street, "Leaves", "Leaf", layout.SPAWN, "leaf", 7, (9.0, 5.0),

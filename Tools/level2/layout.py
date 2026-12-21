@@ -107,6 +107,10 @@ ENEMIES = [
 
 # --- Checkpoints and spawn ----------------------------------------------------------------
 SPAWN = (-2.4, 4.35)            # on the kitchen's outside sill, where the kitchen's exit left off
+# The way in, where the kitchen's way out left off: the Pepper appears on the counter inside
+# the window, small and faded as if far back in the room, comes forward onto the window's stone
+# sill, and hops down onto the ledge outside. Each point is where its feet are.
+ENTRANCE = dict(start=(-1.2, 5.05), step=(-1.2, 4.47), land=(0.6, 4.35), from_scale=0.4)
 CHECKPOINTS = [("CP1", 19.9, 0.0), ("CP2", 45.4, 0.0), ("CP3", 53.0, 2.55)]
 
 # --- Pickups ------------------------------------------------------------------------------

@@ -227,9 +227,22 @@ def far_layers():
     return rows
 
 
+def entrance():
+    """The way in starts in the kitchen window's opening and lands on the ledge outside it."""
+    ent, window, ledge = layout.ENTRANCE, layout.KITCHEN_WINDOW, layout.solid("WindowLedge")
+    sx, sy = ent["start"]
+    lx, ly = ent["land"]
+    return [
+        ("The way in starts in the kitchen window", True,
+         window["x0"] <= sx <= window["x1"] and window["y0"] <= sy < window["y1"], f"at ({sx:g}, {sy:g})"),
+        ("The way in lands on the window ledge", True, ledge[1] + 0.2 <= lx <= ledge[2] - 0.2 and ly == ledge[4],
+         f"at x {lx:g}, {ledge[2] - lx:.1f} from its end"),
+    ]
+
+
 def main():
     rows, traces = evaluate(CHECKS)
-    rows += hazard_timing() + reveal_framing() + far_layers()
+    rows += hazard_timing() + reveal_framing() + far_layers() + entrance()
     return report(rows), rows, traces
 
 

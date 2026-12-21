@@ -162,7 +162,7 @@ public class LevelExit : MonoBehaviour
         if (hopTarget != null)
         {
             player.FaceTowards(hopTarget.position.x);
-            yield return Hop(playerBody.position, hopTarget.position);
+            yield return KinematicHop.Hop(playerBody, playerBody.position, hopTarget.position, hopHeight, hopTime);
         }
 
         yield return GoOut();
@@ -213,34 +213,6 @@ public class LevelExit : MonoBehaviour
             float dx = Mathf.Clamp(x - playerBody.position.x, -step, step);
             playerBody.linearVelocity = new Vector2(dx / Time.fixedDeltaTime, 0f);
             yield return new WaitForFixedUpdate();
-        }
-        playerBody.linearVelocity = Vector2.zero;
-    }
-
-    /// <summary>
-    /// A ballistic arc from one point to another in exactly hopTime, peaking hopHeight above
-    /// the start. Each step's velocity is the one that lands the body on the arc's next
-    /// point, so it ends exactly on the target with nothing to snap.
-    /// </summary>
-    private IEnumerator Hop(Vector2 from, Vector2 to)
-    {
-        float dy = to.y - from.y;
-        float apex = Mathf.Max(hopHeight, dy + 0.05f);
-
-        // Rise to the apex, then come down to the target: solving both for the launch speed
-        // and the gravity gives these two, with the target reached on the way down
-        float vy = 2f * apex / hopTime * (1f + Mathf.Sqrt(1f - dy / apex));
-        float g = vy * vy / (2f * apex);
-        float vx = (to.x - from.x) / hopTime;
-
-        for (float t = 0f; t < hopTime;)
-        {
-            // The arc is x = vx t, y = vy t - g t^2 / 2; this step covers t to next
-            float next = Mathf.Min(t + Time.fixedDeltaTime, hopTime);
-            Vector2 step = new Vector2(vx * (next - t), vy * (next - t) - 0.5f * g * (next * next - t * t));
-            playerBody.linearVelocity = step / Time.fixedDeltaTime;
-            yield return new WaitForFixedUpdate();
-            t = next;
         }
         playerBody.linearVelocity = Vector2.zero;
     }

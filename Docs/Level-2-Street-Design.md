@@ -97,8 +97,10 @@ camera can show, that no edge of a far picture comes into sight.
 
 ### S0 — Window ledge (x −5 → 9)
 
-The Pepper starts on the ledge outside the kitchen window, the window open behind it and the warm
-room inside. A drop to the flower box (down 0.9), another to the meter box (down 1.35), and a walk
+The level opens where the kitchen's left off: the Pepper comes out of the kitchen window. It
+appears on the counter inside, small and faded as if far back in the room, comes forward onto the
+window's stone sill, growing to its size, and hops down onto the ledge; then the controls are the
+player's (`Street/Entrance`, a `LevelEntrance`, about 1.7 s). A drop to the flower box (down 0.9), another to the meter box (down 1.35), and a walk
 off onto the pavement. Two gems on the way down. No enemies, no hazards: a breath after the kitchen.
 
 ### S1 — Bus stop (x 9 → 27)
@@ -172,7 +174,8 @@ quest for now (see the kitchen document's open question 10).
 | Pigeon | Pig | S1, x 21.6–26.2 | in front of the bench, after the shoes |
 | Cat | Bear | S4, x 59.4–63.8 | guards the way to the truck |
 
-- **Spawn** on the ledge outside the kitchen window. **CP1** after the shoes, **CP2** on the far
+- **Spawn** on the ledge outside the kitchen window, where a death in S0 puts the Pepper back; the
+  way in plays once, as the scene starts. **CP1** after the shoes, **CP2** on the far
   kerb, **CP3** on the stall.
 - **The drain** is not death: −20 HP and back to the nearer marker, before or after it.
 - **Camera bounds:** x −5 → 79, y −2.4 → 9.0.
@@ -234,6 +237,9 @@ kitchen's, they fade with the distance from the camera.
 | Fall In Water | the Pepper falls in the drain | the drain's `KillZone` (`onFellIn`) |
 | Level Complete | the Pepper reaches the truck | `LevelExit` (`onExitStarted`) |
 
+`LevelEntrance` has `onStarted`, `onLanded` and `onFinished` for the way in, empty for now: a sash
+creak and the street's sounds swelling as the Pepper comes out would go there.
+
 The street's ambience (evening traffic far off, a blackbird, the town) goes in the Lvl2
 `AudioManager`'s Ambience slot, which today still holds the kitchen's.
 
@@ -262,6 +268,7 @@ tuning read from the Player in Lvl2. Current result: **every required move lands
 | The far town spans the wall, its foot behind it | 0.46 / 0.22 to spare |
 | The far town never shows down the side street | 1.84 clear |
 | The moon over the truck's bed, seen from the way out | x 71.2 |
+| The way in starts in the kitchen window and lands on the ledge | at x 0.6, 1.0 from its end |
 
 ## 11. Open questions
 

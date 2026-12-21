@@ -214,9 +214,35 @@ def far_layers():
     return rows
 
 
+# The Pepper's picture, feet to top: the placeholder's frame is 44 px at 100 per unit, centred
+PICTURE_HEIGHT = 0.44
+
+
+def entrance():
+    """The way in: the Pepper starts hidden in the crate and lands on its top; the truck's
+    wheels stay behind the pepper plants and it drives out of sight behind the hedge."""
+    ent, crate, hedge, truck = layout.ENTRANCE, layout.solid("FallenCrate"), layout.solid("Hedge"), layout.TRUCK
+    sx, sy = ent["start"]
+    lx, ly = ent["land"]
+    end = truck["x1"] + truck["travel"]
+    return [
+        ("The Pepper starts hidden in the crate", True,
+         crate[1] <= sx <= crate[2] and sy + PICTURE_HEIGHT <= crate[4],
+         f"{crate[4] - sy - PICTURE_HEIGHT:.2f} under the rim"),
+        ("It peeks over the rim before it hops out", True, ent["step"][1] + PICTURE_HEIGHT - crate[4] >= 0.1,
+         f"{ent['step'][1] + PICTURE_HEIGHT - crate[4]:.2f} over it"),
+        ("The way in lands on the crate", True, crate[1] + 0.2 <= lx <= crate[2] - 0.2 and ly == crate[4],
+         f"at x {lx:g}"),
+        ("The truck's wheels stay behind the pepper plants", True,
+         truck["y0"] + truck["wheels"] <= layout.PEPPER_ROWS_TOP,
+         f"{layout.PEPPER_ROWS_TOP - truck['y0'] - truck['wheels']:.2f} to spare"),
+        ("The truck drives out of sight behind the hedge", True, end <= hedge[2], f"its back ends at x {end:.1f}"),
+    ]
+
+
 def main():
     rows, traces = evaluate(CHECKS)
-    rows += hazard_timing() + reveal_framing() + far_layers()
+    rows += hazard_timing() + reveal_framing() + far_layers() + entrance()
     return report(rows), rows, traces
 
 

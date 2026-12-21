@@ -100,6 +100,13 @@ ENEMIES = [
 
 # --- Checkpoints and spawn ----------------------------------------------------------------
 SPAWN = (-2.5, 0.9)             # on the crate the farmer set down at the gate
+# The way in, where the street's way out left off: the Pepper starts down in the crate, behind
+# its front, peeks over the rim and hops up onto it. Each point is where its feet are.
+ENTRANCE = dict(start=(-2.5, 0.0), step=(-2.5, 0.6), land=(-2.3, 0.9))
+# Meanwhile the farmer's truck drives back to town along the farm road behind the pepper
+# plants, small with the distance, its wheels hidden by them, and out of sight behind the hedge.
+# wheels is how far the wheels' tops are above the picture's bottom.
+TRUCK = dict(x0=-1.0, x1=1.6, y0=0.4, y1=1.9, wheels=0.42, travel=-6.8, time=3.6)
 CHECKPOINTS = [("CP1", 26.6, 0.0), ("CP2", 43.0, 0.0), ("CP3", 56.2, 3.6)]
 
 # --- Pickups ------------------------------------------------------------------------------
