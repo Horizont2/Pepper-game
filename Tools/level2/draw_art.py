@@ -27,7 +27,7 @@ asset = PICTURES.asset
 PROP_PPU = 256          # props: crisp, they sit in front
 WALL_PPU = 128          # the street and the house fronts
 BACK_PPU = 64           # far away and large
-SKY_PPU = 16            # a gradient: any size does
+SKY_PPU = 64            # far away; the moon, the sun and the stars on it need the pixels
 
 # --- Palette ------------------------------------------------------------------------------
 SKY_TOP, SKY_MID, SKY_LOW = "#6E73A8", "#B99AB8", "#F3B88C"

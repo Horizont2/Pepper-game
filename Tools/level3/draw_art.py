@@ -28,11 +28,12 @@ asset = PICTURES.asset
 PROP_PPU = 256          # props: crisp, they sit in front
 WALL_PPU = 128          # the ground, the tree, the shed
 BACK_PPU = 64           # far away and large
-SKY_PPU = 16            # a gradient: any size does
+SKY_PPU = 64            # far away; the moon, the sun and the stars on it need the pixels
 
 # --- Palette ------------------------------------------------------------------------------
-SKY_TOP, SKY_MID, SKY_LOW = "#34407A", "#8E74AE", "#F3A46B"
-SUN, SUN_CORE = "#FFD27A", "#FFF1C4"
+SKY_TOP, SKY_MID, SKY_LOW = "#262E5C", "#7A66A2", "#F59A5E"
+SUN, SUN_CORE = "#FFC870", "#FFEBB8"
+MOON, MOON_SHADE = "#FFF4D6", "#F1E2BE"
 HILL, HILL_DARK, HILL_FAR = "#8C7FAF", "#6F6596", "#A796BF"
 SOIL, SOIL_DARK, SOIL_LIGHT = "#8A5A3C", "#6B4430", "#A8734F"
 GRASS, GRASS_DARK, GRASS_LIGHT = "#7FA05A", "#5E7E45", "#A2C072"
@@ -81,25 +82,34 @@ SKY = layout.SKY
 
 @asset("sky", "Sky", SKY["x1"] - SKY["x0"], SKY["y1"] - SKY["y0"], SKY_PPU)
 def sky(c):
-    """The sky: evening blue overhead, violet, orange at the hills, the first stars, and the sun
-    going down. A far layer that travels almost with the camera, so it is drawn only a little
-    wider than the widest view; the sun sits where layout.py puts it, behind the Pepper's own
-    plant as seen from the way home."""
+    """The sky in the last minutes of the sunset: deep evening blue overhead with the stars out,
+    violet, a band of orange low over the hills, the sun half under them and the moon up on the
+    other side. A far layer that travels almost with the camera, so it is drawn only a little
+    wider than the widest view; the sun and the moon sit where layout.py puts them."""
     horizon = 1.0 - SKY["y0"]
-    c.gradient(0, horizon + 3.2, c.w, c.h, SKY_TOP, SKY_MID)
-    c.gradient(0, 0, c.w, horizon + 3.3, SKY_MID, SKY_LOW)
+    c.gradient(0, horizon + 2.6, c.w, c.h, SKY_TOP, SKY_MID)
+    c.gradient(0, 0, c.w, horizon + 2.7, SKY_MID, SKY_LOW)
     rng = random.Random(11)
-    for _ in range(26):
+    for _ in range(48):
         x = rng.uniform(0.3, c.w - 0.3)
-        y = rng.uniform(horizon + 3.6, c.h - 0.2)
-        r = rng.uniform(0.03, 0.06)
-        c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, rng.randint(120, 210)), line=None)
+        y = rng.uniform(horizon + 2.2, c.h - 0.2)
+        r = rng.uniform(0.025, 0.06)
+        # Fainter low down, where the glow still is
+        alpha = int(rng.randint(130, 220) * min(1.0, (y - horizon - 1.6) / 2.4))
+        c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, alpha), line=None)
     sx, sy = layout.SUN[0] - SKY["x0"], layout.SUN[1] - SKY["y0"]
-    for r, a in ((2.6, 40), (1.8, 60), (1.25, 90)):
-        c.ellipse(sx - r, sy - r, sx + r, sy + r, fill=(255, 214, 140, a), line=None)
+    for r, a in ((2.8, 45), (1.9, 70), (1.3, 100)):
+        c.ellipse(sx - r, sy - r, sx + r, sy + r, fill=(255, 196, 120, a), line=None)
+    mx, my = layout.MOON[0] - SKY["x0"], layout.MOON[1] - SKY["y0"]
+    c.ellipse(mx - 0.7, my - 0.7, mx + 0.7, my + 0.7, fill=(255, 244, 214, 35), line=None)
     c.soften(0.25)
-    c.ellipse(sx - 0.85, sy - 0.85, sx + 0.85, sy + 0.85, fill=SUN, line=None)
-    c.ellipse(sx - 0.6, sy - 0.6, sx + 0.6, sy + 0.6, fill=SUN_CORE, line=None)
+    r = layout.SUN_RADIUS
+    c.ellipse(sx - r, sy - r, sx + r, sy + r, fill=SUN, line=None)
+    c.ellipse(sx - r * 0.7, sy - r * 0.7, sx + r * 0.7, sy + r * 0.7, fill=SUN_CORE, line=None)
+    r = layout.MOON_RADIUS
+    c.ellipse(mx - r, my - r, mx + r, my + r, fill=MOON, line=None)
+    for dx, dy, k in ((-0.09, 0.07, 0.3), (0.11, -0.06, 0.2), (0.03, 0.15, 0.17)):
+        c.ellipse(mx + dx - r * k, my + dy - r * k, mx + dx + r * k, my + dy + r * k, fill=MOON_SHADE, line=None)
 
 
 @asset("far_hills", "Sky", 16.0, 2.4, BACK_PPU, mode="tile")

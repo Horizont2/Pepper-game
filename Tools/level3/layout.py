@@ -152,13 +152,25 @@ HILLS = dict(x0=10.5, x1=58.5, y0=-0.15, y1=2.25, factor=0.7, vertical=0.2)
 FARMHOUSE = dict(x0=28.7, x1=32.3, y0=0.3, y1=2.9)     # on the hills
 PEPPER_ROWS_TOP = 0.85      # the pepper plants in front of the hills hide anything lower
 
-# The sun goes down behind the Pepper's own plant, seen from the way home: home is where the
-# light is. Far off, it is in view from the end of the orchard on, sliding slowly toward the
-# plant. SUN is where it is laid out on the sky; SUN_SEEN where it is seen at the end.
-SUN_SEEN = (70.6, 2.0)
+# The last minutes of the sunset, later than the street: the sun sits on the far hills, half
+# under them, and goes down behind the Pepper's own plant, seen from the way home - home is
+# where the light is. Far off, it creeps in from the right through the orchard and slides
+# slowly toward the plant. SUN is where it is laid out on the sky; SUN_SEEN where it is seen
+# at the end. FAR_RIDGE is the far hills' crest, as high as it goes, where they are laid out.
+FAR_RIDGE = HILLS["y0"] + 1.95 + 0.3
+SUN_SEEN = (70.6, 1.75)
+SUN_RADIUS = 0.85
 END_VIEW = (CAMERA_BOUNDS["x1"] - FOLLOW_CAMERA["ortho_size"] * FOLLOW_CAMERA["aspect"], FAR_ANCHOR[1])
 SUN = (SUN_SEEN[0] - SKY["factor"] * (END_VIEW[0] - FAR_ANCHOR[0]),
        SUN_SEEN[1] - SKY["vertical"] * (END_VIEW[1] - FAR_ANCHOR[1]))
+# The moon is up behind the Pepper as it climbs out of the crate, over the hills by the gate,
+# and slips out of view to the left on the way. START_VIEW is the camera on the Pepper on the
+# crate, held inside the bounds.
+START_VIEW = (CAMERA_BOUNDS["x0"] + FOLLOW_CAMERA["ortho_size"] * FOLLOW_CAMERA["aspect"], SPAWN[1] + 0.25)
+MOON_SEEN = (START_VIEW[0] - 2.2, 2.5)
+MOON_RADIUS = 0.3
+MOON = (MOON_SEEN[0] - SKY["factor"] * (START_VIEW[0] - FAR_ANCHOR[0]),
+        MOON_SEEN[1] - SKY["vertical"] * (START_VIEW[1] - FAR_ANCHOR[1]))
 
 # --- Sections -----------------------------------------------------------------------------
 SECTIONS = [

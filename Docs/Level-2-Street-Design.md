@@ -209,7 +209,7 @@ one reaches all three; that is a few minutes in the editor and is left for whoev
 
 `Tools/level2/draw_art.py` draws the street's 50 pictures into `Assets/Art/Street` (`Street`,
 `Sky`, `Houses`, `Props`, `Truck`, `Hazards`), at 256 px per unit for props, 128 for the street and
-the house fronts, 64 for things far away, 16 for the sky. Everything is compressed on import.
+the house fronts, 64 for things far away and the sky. Everything is compressed on import.
 
 | Group | Pictures |
 |---|---|

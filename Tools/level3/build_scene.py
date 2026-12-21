@@ -272,7 +272,7 @@ def build_field():
 
 
 # --- The rig ----------------------------------------------------------------------------------
-SUNSET = "#F8E6D8"              # the global light: warm
+SUNSET = "#F0DAD6"              # the global light: warm, a little dimmer than daylight - the sun is going
 ASPECT = 16 / 9                 # the Game view the camera numbers are worked out for
 
 

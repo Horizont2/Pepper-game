@@ -203,9 +203,21 @@ def far_layers():
                  f"{-showing:.2f} units to spare at worst"))
 
     plant = layout.MOTHER_PLANT
-    sun_x, _ = parallax.seen_at(sky, anchor, layout.SUN, layout.END_VIEW)
+    sun_x, sun_y = parallax.seen_at(sky, anchor, layout.SUN, layout.END_VIEW)
     rows.append(("The sun sets behind the Pepper's plant, seen from the way home", True,
                  plant["x0"] <= sun_x <= plant["x1"], f"at x {sun_x:.1f}"))
+    # The sky and the hills move up and down alike, so the crest is where the sun is measured
+    crest = parallax.seen_at(hills, anchor, (0.0, layout.FAR_RIDGE), layout.END_VIEW)[1]
+    rows.append(("The sun is half under the far hills", True,
+                 sun_y <= crest < sun_y + layout.SUN_RADIUS, f"its centre {crest - sun_y:.2f} under their crest"))
+    moon_x, moon_y = parallax.seen_at(sky, anchor, layout.MOON, layout.START_VIEW)
+    crest = parallax.seen_at(hills, anchor, (0.0, layout.FAR_RIDGE), layout.START_VIEW)[1]
+    cx, cy = layout.START_VIEW
+    half_w, half_h = follow["ortho_size"] * follow["aspect"], follow["ortho_size"]
+    r = layout.MOON_RADIUS
+    rows.append(("The moon is up over the hills, seen from the crate", True,
+                 moon_y - r >= crest and moon_y + r <= cy + half_h and abs(moon_x - cx) + r <= half_w,
+                 f"{moon_y - r - crest:.2f} over their crest, {cy + half_h - moon_y - r:.2f} under the top of the view"))
     half = follow["ortho_size"] * follow["aspect"]
     first = next(cx / 10 for cx in range(-15, 700)
                  if parallax.seen_at(sky, anchor, layout.SUN, (cx / 10, anchor[1]))[0] - cx / 10 < half + 0.85)
