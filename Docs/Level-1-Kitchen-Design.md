@@ -273,7 +273,7 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out into the garden (it rises, shrinks and fades). Then the fade and the end card. | The fade (a `CanvasGroup`) and the end card are left empty until the Figma UI has them: the sequence plays without them and ends on the open window. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
 | Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
 | `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
-| `ParallaxLayer` | Allow a negative factor for the foreground layer. | One-line range change. |
+| `ParallaxLayer` ✅ | Allows a negative factor for the foreground layer. | Both factors now run from -1 to 1. |
 
 ### Building the scene
 

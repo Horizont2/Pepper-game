@@ -20,8 +20,10 @@ public class ParallaxLayer : MonoBehaviour
              "foreground - that is the near plane, not the far one.\n" +
              "1 = travels with the camera, so it never scrolls - infinitely far away.\n\n" +
              "On-screen scroll speed is (1 - factor). Distant layers therefore want a HIGH " +
-             "number: sky around 0.93, nearest background around 0.35.")]
-    [Range(0f, 1f)]
+             "number: sky around 0.93, nearest background around 0.35.\n\n" +
+             "Below 0 = a foreground layer, in front of the playfield: it scrolls past FASTER " +
+             "than the foreground - a pot rim or a steam wisp close to the lens, around -0.3.")]
+    [Range(-1f, 1f)]
     [SerializeField] private float parallaxFactor = 0.5f;
 
     [Tooltip("The same thing for vertical camera travel, kept separate because a side-scroller " +
@@ -29,8 +31,9 @@ public class ParallaxLayer : MonoBehaviour
              "the camera vertically - no vertical drift at all, which is the safe choice - and " +
              "matching parallaxFactor gives the physically correct amount. Somewhere between " +
              "the two reads best: a little vertical give sells the depth without the horizon " +
-             "swinging every time the Pepper jumps.")]
-    [Range(0f, 1f)]
+             "swinging every time the Pepper jumps. A foreground layer can go below 0, like " +
+             "parallaxFactor.")]
+    [Range(-1f, 1f)]
     [SerializeField] private float verticalFactor = 1f;
 
     [Header("Drift")]
