@@ -112,3 +112,6 @@ InitTestScene*.unity*
 # previews). It is not committed either: it is re-downloadable from the original packs
 # and would otherwise put ~150 MB into every clone. The usable PNGs live in Assets/Art.
 /Art-Source/
+
+# Python bytecode from the tools in Tools/
+__pycache__/

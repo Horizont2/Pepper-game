@@ -1,0 +1,135 @@
+"""
+Level 1 - The Kitchen. The layout as data: the single source the map, the traversal
+checks and, later, the scene are built from. Change a number here, re-run check.py and
+render_map.py, and the design document's map and the reachability table follow.
+
+Units are Unity world units. The counter top is y = 0; one unit is roughly 12 cm of
+kitchen. x runs left to right through the level, which reads as one long wall of
+counters seen from the side.
+"""
+
+# --- Solids -------------------------------------------------------------------------
+# (name, x0, x1, bottom, top, kind). Every solid is on the Ground layer, which is also
+# the wall layer, so every face of every box below is something to stand on or slide on.
+# kind is for the map's colour and for the art list:
+#   structure - counters, walls, the stove: the room itself
+#   prop      - jars, pots, plates: things standing on the counter
+#   hang      - things hanging from above: a shelf, a towel, a hook
+#   bouncy    - throws the Pepper up on landing (the sponge)
+SOLIDS = [
+    # S0 - the cutting board
+    ("Fridge_Side", -4.0, -3.0, -1.9, 6.5, "structure"),
+    ("Counter_A", -3.0, 20.0, -1.9, 0.0, "structure"),
+    ("CuttingBoard", 0.5, 6.5, 0.0, 0.3, "prop"),
+
+    # S1 - the spice jars
+    ("Jar_Paprika", 9.5, 10.5, 0.0, 0.85, "prop"),
+    ("Jar_Turmeric", 11.3, 12.3, 0.0, 1.95, "prop"),
+    ("SaltShaker", 12.8, 13.2, 0.0, 0.60, "prop"),
+    ("Jar_Herbs", 13.6, 14.6, 0.0, 1.05, "prop"),
+    ("SugarBowl", 15.8, 17.2, 0.0, 0.70, "prop"),
+
+    # S2 - the stove
+    ("Stove", 20.0, 36.0, -1.9, 0.0, "structure"),
+    ("Pot", 24.2, 25.8, 0.0, 0.90, "prop"),
+    ("SteamPot", 29.2, 30.8, 0.0, 0.90, "prop"),
+    ("SpiceRack", 31.3, 33.7, 3.2, 3.50, "hang"),
+
+    # S3 - the sink
+    ("Counter_B", 36.0, 38.5, -1.9, 0.0, "structure"),
+    ("SinkFloor", 38.5, 46.5, -1.9, -1.6, "structure"),
+    ("Sponge", 38.8, 40.4, -0.85, -0.55, "bouncy"),
+    ("Bowl", 40.9, 42.8, -1.6, 0.90, "prop"),
+    ("PlateStack", 43.4, 44.8, -1.6, 0.50, "prop"),
+    ("SoapDish", 45.2, 46.5, -0.75, -0.60, "hang"),
+
+    # S4 - the bottles and the wall shelf
+    ("Counter_C", 46.5, 72.0, -1.9, 0.0, "structure"),
+    ("TeaTowel", 51.6, 52.0, 0.55, 3.60, "hang"),
+    ("OilBottle", 54.0, 55.0, 0.0, 3.20, "prop"),
+    ("WallShelf", 55.0, 59.5, 2.8, 3.20, "hang"),
+    ("WallClock", 56.0, 57.0, 3.9, 4.30, "hang"),
+
+    # S5 - the window
+    ("Sill", 66.0, 72.0, 0.0, 1.10, "structure"),
+    ("Latch", 67.3, 67.9, 1.10, 1.95, "prop"),
+    ("Wall_Right", 72.0, 73.0, -1.9, 6.5, "structure"),
+]
+
+# --- Hazards ------------------------------------------------------------------------
+# Every damaging one is parryable: a parry absorbs any damage, a hazard's included.
+HAZARDS = [
+    dict(name="Knife", kind="TimedHazard", x0=4.05, x1=4.35, y0=0.3, y1=1.5, damage=25,
+         cycle="raised 1.2 / wobble 0.4 / chop 0.1 / stuck 0.5 / lift 0.4",
+         harmful="chop + stuck", note="Teaches waiting. The wobble and a glint on the blade are the tell."),
+    dict(name="Burner_1", kind="TimedHazard", x0=21.6, x1=22.4, y0=0.0, y1=1.4, damage=20,
+         cycle="off 1.6 / sputter 0.5 / flame 1.2", harmful="flame",
+         note="Too tall to jump. Walk through while off, or dash through (the dash has i-frames)."),
+    dict(name="Burner_2", kind="TimedHazard", x0=27.1, x1=27.9, y0=0.0, y1=1.4, damage=20,
+         cycle="as Burner_1, half a cycle later", harmful="flame",
+         note="Offset so the two are never both off: the cold Pot between them is the rest stop."),
+    dict(name="Burner_3", kind="TimedHazard", x0=32.6, x1=33.4, y0=0.0, y1=1.4, damage=20,
+         cycle="as Burner_1", harmful="flame",
+         note="Under the spice rack: dropping off the rack's right end clears it."),
+    dict(name="SteamPot", kind="Launcher", x0=29.6, x1=30.4, y0=0.9, y1=1.3, launch=13.5,
+         cycle="idle 1.8 / lid rattle 0.6 / burst 0.4",
+         note="Standing on the lid during the burst throws the Pepper up to the spice rack. Optional route."),
+    dict(name="Drip", kind="TimedHazard", x0=41.95, x1=42.25, y0=0.9, y1=3.0, damage=10,
+         cycle="drop swells 1.0 / falls / splash", harmful="falling drop",
+         note="Falls onto the bowl. The swelling drop at the tap is the tell."),
+    dict(name="SinkWater", kind="KillZone", x0=38.5, x1=46.5, y0=-1.6, y1=-0.85, damage=20,
+         note="Not a death: -20 HP and back to the last hazard marker."),
+    dict(name="Sponge", kind="Launcher", x0=38.8, x1=40.4, y0=-0.55, y1=-0.45, launch=12.0,
+         cycle="on landing", note="Bounces on every landing. The only way up to the bowl."),
+]
+
+# Safe spots the water puts the Pepper back on - one per stretch of the sink.
+HAZARD_MARKERS = [(37.9, 0.0), (41.85, 0.9), (44.1, 0.5)]
+
+# --- Enemies ------------------------------------------------------------------------
+# (name, placeholder prefab, patrol x0, patrol x1, y). The prefabs stand in until the
+# kitchen pests are drawn; their numbers are what the fights are tuned around.
+ENEMIES = [
+    ("Cockroach", "Bettle", 17.5, 19.8, 0.0),
+    ("Mouse", "Opossum", 33.8, 35.8, 0.0),
+    ("Rat", "Bear", 60.5, 65.5, 0.0),
+]
+
+# --- Checkpoints and spawn ----------------------------------------------------------
+SPAWN = (1.2, 0.3)
+CHECKPOINTS = [("CP1", 37.2, 0.0), ("CP2", 47.6, 0.0), ("CP3", 57.6, 3.2)]
+
+# --- Pickups ------------------------------------------------------------------------
+GEMS = [
+    (2.5, 0.6), (5.8, 0.6),                                     # S0
+    (10.0, 1.15), (11.8, 2.25), (12.55, 0.25), (14.1, 1.35), (16.5, 1.0),   # S1
+    (25.0, 1.2), (30.0, 2.3), (34.6, 0.35),                     # S2
+    (39.6, 1.2), (44.1, 0.8),                                   # S3
+    (53.0, 1.2), (53.0, 2.4), (58.4, 3.55),                     # S4
+    (63.0, 0.35),                                               # S5
+]
+CHERRIES = [(19.6, 0.35), (47.9, 0.35), (59.1, 3.55)]
+SEEDS = [("Seed_1", 32.5, 3.85), ("Seed_2", 46.05, -0.25), ("Seed_3", 56.5, 4.65)]
+
+# --- Story objects ------------------------------------------------------------------
+WINDOW = dict(x0=66.5, x1=71.5, y0=1.3, y1=5.2)       # in the back wall, above the sill
+EXIT_ZONE = dict(x0=69.5, x1=71.5, y0=1.1, y1=2.0)     # live once the window is open
+FLOWERPOT = (70.9, 1.1)                                # where the seeds sprout
+CAMERA_BOUNDS = dict(x0=-4.0, x1=73.0, y0=-1.9, y1=6.5)
+
+# --- Sections -----------------------------------------------------------------------
+SECTIONS = [
+    ("S0", -4.0, 9.0, "Cutting board", "Wake up, walk, jump. The knife teaches timing."),
+    ("S1", 9.0, 20.0, "Spice jars", "Stepping up, the first ledge grab, the first enemy."),
+    ("S2", 20.0, 36.0, "Stove", "Burner timing, the dash through fire, steam to the first seed."),
+    ("S3", 36.0, 46.5, "Sink", "Sponge bounce over water, the drip, the second seed."),
+    ("S4", 46.5, 59.5, "Bottles & shelf", "Under the towel, the wall-jump shaft, the third seed."),
+    ("S5", 59.5, 73.0, "Window", "The rat, the sill, the latch - and out."),
+]
+
+
+def solid(name):
+    for s in SOLIDS:
+        if s[0] == name:
+            return s
+    raise KeyError(name)
