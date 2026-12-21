@@ -81,7 +81,7 @@ COLOURS = {
 }
 COUNTER_TOPS = {"Counter_A": "#C28452", "Counter_B": "#C28452", "Counter_C": "#C28452",
                 "Stove": "#5B5651", "Sill": "#C28452"}
-HAZARD_COLOURS = {"Knife": "#C9D1D9", "Burner": "#FF7A2E", "Drip": "#7FB8E0"}
+STEEL, KNIFE_HANDLE, WATER = "#C9D1D9", "#5A3A28", "#7FB8E0"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0.
 ORDER = dict(wall=-100, splash=-99, cabinets=-98, frame=-97, glass=-96, fixtures=-95,
@@ -370,6 +370,78 @@ def box_node(name, parent, x0, x1, y0, y1, tint, order, layer=0, solid=False):
     return node
 
 
+def knife_looks(root, h):
+    """Blade down in the area that hurts, or raised clear of a jumping Pepper's head."""
+    cx, w, blade = (h["x0"] + h["x1"]) / 2, h["x1"] - h["x0"], h["y1"] - h["y0"]
+    looks = {}
+    for name, bottom in (("Down", h["y0"]), ("Up", h["y1"] + 0.2)):
+        knife = Node(name, root, (cx, bottom + blade / 2))
+        knife.sprite((w, blade), colour(STEEL), ORDER["hazards"])
+        Node("Handle", knife, (cx, bottom + blade + 0.225)).sprite((0.2, 0.45), colour(KNIFE_HANDLE),
+                                                                   ORDER["hazards"])
+        looks[name] = knife
+    up, down = looks["Up"], looks["Down"]
+    return {"raised": (up, 0), "wobble": (up, 0.03), "chop": (down, 0), "stuck": (down, 0), "lift": (up, 0)}
+
+
+def burner_looks(root, h):
+    """A ring that is always there, a blue sputter for the tell, the flame column."""
+    cx, w, tall = (h["x0"] + h["x1"]) / 2, h["x1"] - h["x0"], h["y1"] - h["y0"]
+    Node("Ring", root, (cx, h["y0"] - 0.04)).sprite((w + 0.4, 0.08), colour("#2E2A28"), ORDER["tops"] + 1)
+    sputter = Node("Sputter", root, (cx, h["y0"] + 0.125))
+    sputter.sprite((0.36, 0.25), colour("#4F8BFF", 0.75), ORDER["hazards"])
+    flame = Node("Flame", root, (cx, h["y0"] + tall / 2))
+    flame.sprite((w, tall), colour("#FF7A2E", 0.6), ORDER["hazards"])
+    Node("Core", flame, (cx, h["y0"] + 0.5)).sprite((w * 0.5, 1.0), colour("#FFD34D", 0.75), ORDER["hazards"])
+    return {"sputter": (sputter, 0.015), "flame": (flame, 0.01)}
+
+
+def drip_looks(root, h):
+    """A drop swelling at the spout, its fall as a streak, a splash on the bowl."""
+    cx = (h["x0"] + h["x1"]) / 2
+    swell = Node("Swell", root, (cx, h["y1"] - 0.08))
+    swell.sprite((0.14, 0.16), colour(WATER, 0.95), ORDER["hazards"])
+    fall = Node("Fall", root, (cx, (h["y0"] + h["y1"]) / 2))
+    fall.sprite((0.1, h["y1"] - h["y0"]), colour(WATER, 0.6), ORDER["hazards"])
+    splash = Node("Splash", root, (cx, h["y0"] + 0.04))
+    splash.sprite((0.5, 0.08), colour(WATER, 0.85), ORDER["hazards"])
+    return {"swell": (swell, 0.008), "fall": (fall, 0), "splash": (splash, 0)}
+
+
+HAZARD_LOOKS = {"Knife": knife_looks, "Burner": burner_looks, "Drip": drip_looks}
+
+
+def timed_hazard(h, parent):
+    x0, x1, y0, y1 = h["x0"], h["x1"], h["y0"], h["y1"]
+    root = Node(h["name"], parent, ((x0 + x1) / 2, (y0 + y1) / 2))
+    zone = root.box((x1 - x0, y1 - y0), trigger=True)
+    looks = next(fn for key, fn in HAZARD_LOOKS.items() if h["name"].startswith(key))(root, h)
+
+    # In the editor, show what the hazard looks like at the moment the level starts
+    offset = h.get("offset", 0.0) % layout.cycle_length(h["phases"])
+    first = None
+    for name, seconds, _ in h["phases"]:
+        if offset < seconds:
+            first = name
+            break
+        offset -= seconds
+    shown = looks.get(first, (None, 0))[0]
+    for visual, _ in looks.values():
+        visual.active = visual is shown
+
+    phases = []
+    for name, seconds, harmful in h["phases"]:
+        visual, shake = looks.get(name, (None, 0))
+        phases.append(f"  - name: {name}\n    duration: {num(seconds)}\n    harmful: {1 if harmful else 0}\n"
+                      f"    visual: {ref(visual.go if visual else 0)}\n    shake: {num(shake)}\n"
+                      "    animationState: ")
+    root.script("Assets/Scripts/World/TimedHazard.cs", "TimedHazard", [
+        ("player", ref(PLAYER_CONTROLLER)), ("playerHealth", ref(PLAYER_HEALTH)),
+        ("trigger", ref(zone)), ("animator", ref(0)),
+        ("phases", "\n" + "\n".join(phases)), ("cycleOffset", num(h.get("offset", 0.0))),
+        ("damage", h["damage"]), ("strikeInterval", 0.3)])
+
+
 def build_kitchen():
     """The Kitchen hierarchy, plus the nodes and instances that hang under Enemies."""
     global TILE_GUID
@@ -490,15 +562,10 @@ def build_kitchen():
         ("trigger", ref(water_trigger)), ("markers", ref_list(markers)),
         ("damage", water_spec["damage"])])
 
-    # Timed hazards: where they go and how big, until TimedHazard brings them to life.
-    # No colliders and no damage yet.
+    # Timed hazards: a trigger over the area that hurts, and a greybox visual per phase
     for h in layout.HAZARDS:
-        if h["kind"] != "TimedHazard":
-            continue
-        key = next(k for k in HAZARD_COLOURS if h["name"].startswith(k))
-        alpha = 0.9 if key == "Knife" else 0.5
-        box_node(h["name"], hazards, h["x0"], h["x1"], h["y0"], h["y1"],
-                 colour(HAZARD_COLOURS[key], alpha), ORDER["hazards"])
+        if h["kind"] == "TimedHazard":
+            timed_hazard(h, hazards)
 
     # Pickups. Seeds are gems recoloured, counted apart from the gems.
     seed_counter = Node("SeedCounter", quest)

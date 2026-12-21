@@ -105,6 +105,10 @@ public class PepperController : MonoBehaviour
     [SerializeField] private float dashForce = 24f;
     [SerializeField] private float dashDuration = 0.15f;
     [SerializeField] private float dashCooldown = 1f;
+    [Tooltip("The dash's i-frames outlast the dash by this much. The Pepper is still moving " +
+             "when a dash ends, and without it a dash through a flame finished with the tail " +
+             "of the body still in the fire - the dash was the right answer and it hurt anyway.")]
+    [SerializeField] private float dashInvulnerabilityGrace = 0.1f;
     [SerializeField] private TrailRenderer dashTrail;
     [Tooltip("Layers the Pepper passes through while dashing - the dash i-frames.")]
     [SerializeField] private LayerMask dashIgnoreLayers;
@@ -118,6 +122,7 @@ public class PepperController : MonoBehaviour
     private bool canDash = true;
     private bool jumpHeld;
     private float dashReadyTime;
+    private float dashGraceUntil = float.NegativeInfinity;
     private LayerMask excludeLayersBeforeDash;
 
     // Captured once so a dash interrupted by death can be undone exactly. The dash zeroes
@@ -227,6 +232,7 @@ public class PepperController : MonoBehaviour
         isLaunched = false;
         jumpCooldownTimer = 0f;
         horizontalInput = 0f;
+        dashGraceUntil = float.NegativeInfinity;
 
         if (rb != null) rb.gravityScale = defaultGravityScale;
         if (playerCollider != null) playerCollider.excludeLayers = defaultExcludeLayers;
@@ -288,7 +294,7 @@ public class PepperController : MonoBehaviour
         if (health != null) health.DamageAbsorber -= AbsorbWhileDashing;
     }
 
-    private bool AbsorbWhileDashing(Vector2 sourcePosition) => IsDashing;
+    private bool AbsorbWhileDashing(Vector2 sourcePosition) => IsDashing || Time.time < dashGraceUntil;
 
     /// <summary>Attacking or parrying both root the Pepper in place.</summary>
     private bool IsActionLocked =>
@@ -769,6 +775,7 @@ public class PepperController : MonoBehaviour
         rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.5f, rb.linearVelocity.y);
 
         IsDashing = false;
+        dashGraceUntil = Time.time + dashInvulnerabilityGrace;
 
         yield return new WaitForSeconds(dashCooldown);
         canDash = true;

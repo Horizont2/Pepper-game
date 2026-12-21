@@ -321,6 +321,7 @@ MonoBehaviour:
   dashForce: 6
   dashDuration: 0.15
   dashCooldown: 1.5
+  dashInvulnerabilityGrace: 0.1
   dashTrail: {fileID: 6163053312243942349}
   dashIgnoreLayers:
     serializedVersion: 2

@@ -192,6 +192,59 @@ def single_wall_test():
     return b, kicks
 
 
+def hazard_timing():
+    """The timed hazards, worked out on paper rather than simulated: for each one, whether
+    there is room to walk past between strikes, and for each flame whether a dash clears it.
+
+    A dash is safe when the whole stretch where the body overlaps the flame lies inside the
+    dash and its i-frame tail. The window is how early or late the dash can start and still
+    manage that, in time at running speed. Below MIN_WINDOW it is a frame-perfect trick,
+    not something to ask of a player on the first level."""
+    MIN_WINDOW = 0.12
+    t = WORLD.t
+    body = t.collider_size[0]
+    after_dash = min(t.move_speed, t.dash_force * 0.5)   # the dash halves its speed as it ends
+    reach = t.dash_distance + t.dash_grace * after_dash
+    rows = []
+    for h in layout.HAZARDS:
+        if h["kind"] != "TimedHazard":
+            continue
+        width = h["x1"] - h["x0"]
+        crossing = (width + body) / t.move_speed
+        safe = longest_safe_stretch(h["phases"])
+        rows.append((f"Walk past {h['name']} between strikes", True, safe > crossing + 0.3,
+                     f"needs {crossing:.2f} s of {safe:.2f} s"))
+        if h["name"].startswith("Burner"):
+            window = (reach - width - body) / t.move_speed
+            rows.append((f"Dash through {h['name']} while it burns", True, window >= MIN_WINDOW,
+                         f"{window * 1000:.0f} ms to start the dash (at least {MIN_WINDOW * 1000:.0f})"))
+    burners = {h["name"]: h for h in layout.HAZARDS if h["name"] in ("Burner_1", "Burner_2")}
+    rows.append(("Burner 1 and Burner 2 are never off together", True,
+                 not ever_both_off(burners["Burner_1"], burners["Burner_2"]), "half a cycle apart"))
+    return rows
+
+
+def longest_safe_stretch(phases):
+    """The longest run of harmless time, going round the cycle."""
+    best = run_ = 0.0
+    for _, seconds, harmful in phases * 2:
+        run_ = 0.0 if harmful else run_ + seconds
+        best = max(best, run_)
+    return min(best, layout.cycle_length(phases))
+
+
+def ever_both_off(a, b, step=0.01):
+    def off(h, time):
+        t = (time + h.get("offset", 0.0)) % layout.cycle_length(h["phases"])
+        for name, seconds, _ in h["phases"]:
+            if t < seconds:
+                return name == "off"
+            t -= seconds
+        return False
+    total = layout.cycle_length(a["phases"]) * 2
+    return any(off(a, i * step) and off(b, i * step) for i in range(int(total / step)))
+
+
 def main():
     failures = 0
     rows = []
@@ -221,6 +274,10 @@ def main():
         rows.append((label, required, ok, detail))
         traces[label] = trace
         if required and not ok:
+            failures += 1
+    for row in hazard_timing():
+        rows.append(row)
+        if row[1] and not row[2]:
             failures += 1
     width = max(len(r[0]) for r in rows)
     for label, required, ok, detail in rows:

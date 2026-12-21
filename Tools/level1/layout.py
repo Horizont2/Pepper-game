@@ -59,24 +59,47 @@ SOLIDS = [
 
 # --- Hazards ------------------------------------------------------------------------
 # Every damaging one is parryable: a parry absorbs any damage, a hazard's included.
+# A timed hazard loops through its phases: (name, seconds, harmful). The phase before a
+# harmful one is its tell.
+KNIFE_PHASES = [("raised", 1.2, False), ("wobble", 0.4, False), ("chop", 0.1, True),
+                ("stuck", 0.5, True), ("lift", 0.4, False)]
+BURNER_PHASES = [("off", 1.6, False), ("sputter", 0.5, False), ("flame", 1.2, True)]
+DRIP_PHASES = [("swell", 1.0, False), ("fall", 0.3, True), ("splash", 0.4, False)]
+
+
+def cycle_text(phases):
+    return " / ".join(f"{name} {seconds:g}" for name, seconds, _ in phases)
+
+
+def harmful_text(phases):
+    return " + ".join(name for name, _, harmful in phases if harmful)
+
+
+def cycle_length(phases):
+    return sum(seconds for _, seconds, _ in phases)
+
+
+# The flames are 0.5 wide so the 0.9 dash, with its short i-frame tail, clears one with
+# room to spare: check.py works out the timing window.
 HAZARDS = [
     dict(name="Knife", kind="TimedHazard", x0=4.05, x1=4.35, y0=0.3, y1=1.5, damage=25,
-         cycle="raised 1.2 / wobble 0.4 / chop 0.1 / stuck 0.5 / lift 0.4",
-         harmful="chop + stuck", note="Teaches waiting. The wobble and a glint on the blade are the tell."),
-    dict(name="Burner_1", kind="TimedHazard", x0=21.6, x1=22.4, y0=0.0, y1=1.4, damage=20,
-         cycle="off 1.6 / sputter 0.5 / flame 1.2", harmful="flame",
+         phases=KNIFE_PHASES, cycle=cycle_text(KNIFE_PHASES), harmful=harmful_text(KNIFE_PHASES),
+         note="Teaches waiting. The wobble and a glint on the blade are the tell."),
+    dict(name="Burner_1", kind="TimedHazard", x0=21.75, x1=22.25, y0=0.0, y1=1.4, damage=20,
+         phases=BURNER_PHASES, cycle=cycle_text(BURNER_PHASES), harmful=harmful_text(BURNER_PHASES),
          note="Too tall to jump. Walk through while off, or dash through (the dash has i-frames)."),
-    dict(name="Burner_2", kind="TimedHazard", x0=27.1, x1=27.9, y0=0.0, y1=1.4, damage=20,
-         cycle="as Burner_1, half a cycle later", harmful="flame",
+    dict(name="Burner_2", kind="TimedHazard", x0=27.25, x1=27.75, y0=0.0, y1=1.4, damage=20,
+         phases=BURNER_PHASES, offset=cycle_length(BURNER_PHASES) / 2,
+         cycle="as Burner_1, half a cycle later", harmful=harmful_text(BURNER_PHASES),
          note="Offset so the two are never both off: the cold Pot between them is the rest stop."),
-    dict(name="Burner_3", kind="TimedHazard", x0=32.6, x1=33.4, y0=0.0, y1=1.4, damage=20,
-         cycle="as Burner_1", harmful="flame",
+    dict(name="Burner_3", kind="TimedHazard", x0=32.75, x1=33.25, y0=0.0, y1=1.4, damage=20,
+         phases=BURNER_PHASES, cycle="as Burner_1", harmful=harmful_text(BURNER_PHASES),
          note="Under the spice rack: dropping off the rack's right end clears it."),
     dict(name="SteamPot", kind="Launcher", x0=29.6, x1=30.4, y0=0.9, y1=1.3, launch=13.5,
          cycle="idle 1.8 / lid rattle 0.6 / burst 0.4", idle=1.8, warning=0.6, burst=0.4,
          note="Standing on the lid during the burst throws the Pepper up to the spice rack. Optional route."),
     dict(name="Drip", kind="TimedHazard", x0=41.95, x1=42.25, y0=0.9, y1=3.0, damage=10,
-         cycle="drop swells 1.0 / falls / splash", harmful="falling drop",
+         phases=DRIP_PHASES, cycle=cycle_text(DRIP_PHASES), harmful=harmful_text(DRIP_PHASES),
          note="Falls onto the bowl. The swelling drop at the tap is the tell."),
     dict(name="SinkWater", kind="KillZone", x0=38.5, x1=46.5, y0=-1.6, y1=-0.85, damage=20,
          note="Not a death: -20 HP and back to the last hazard marker."),

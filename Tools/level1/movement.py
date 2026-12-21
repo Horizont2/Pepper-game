@@ -70,6 +70,13 @@ class Tuning:
     ground_check: tuple
     wall_check: tuple
     ledge_check: tuple
+    dash_force: float = 0.0
+    dash_duration: float = 0.0
+    dash_grace: float = 0.0
+
+    @property
+    def dash_distance(self):
+        return self.dash_force * self.dash_duration
 
     @staticmethod
     def load():
@@ -107,6 +114,9 @@ class Tuning:
             ground_check=_vector(block, "groundCheckSize"),
             wall_check=_vector(block, "wallCheckSize"),
             ledge_check=_vector(block, "ledgeCheckSize"),
+            dash_force=_number(block, "dashForce"),
+            dash_duration=_number(block, "dashDuration"),
+            dash_grace=_number(block, "dashInvulnerabilityGrace"),
         )
 
 
