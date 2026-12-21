@@ -148,7 +148,7 @@ Each lane's danger zone reaches 4.6 up, so the traffic cannot be jumped over: it
 | Promise | S2 | The field at the far end of the side street, in the last of the sun. |
 | Reveal | S3, CP3 | The camera eases right from the stall: the truck, the empty crate, the cat. |
 | Obstacle | S4 | The cat, then the shaft up to the bed. |
-| Exit | S4 | Into the exit zone on the bed: control is taken away, the Pepper hops over the crate's rim and sinks inside it (the crate draws in front of the Pepper). Then the field loads. |
+| Exit | S4 | Into the exit zone on the bed: control is taken away, the Pepper hops over the crate's rim and sinks inside it (the crate draws in front of the Pepper). Then the field loads ([Level 3](Level-3-Field-Design.md)). |
 
 The street has no collectable quest of its own: the way home is the goal. The seeds stay a kitchen
 quest for now (see the kitchen document's open question 10).
@@ -250,9 +250,10 @@ tuning read from the Player in Lvl2. Current result: **every required move lands
 ## 11. Open questions
 
 1. **The animals:** a pigeon and a cat are placeholders (Pig, Bear) for now. Who draws them?
-2. **The exit:** the field's scene does not exist yet, so the way out ends in the crate. It loads
-   the field once Lvl3 is in the Build Settings.
-3. **What carries over between scenes:** health, gems and (if they are planted in the field) the
-   seeds. See the kitchen document's open question 10.
+2. ~~**The exit:** the field's scene does not exist yet, so the way out ends in the crate.~~ The
+   way out loads the field ([Level 3](Level-3-Field-Design.md)).
+3. **What carries over between scenes:** health, gems and, if the kitchen's seeds are the ones
+   planted in the field, the seeds. See the kitchen document's open question 10 and the field
+   document's open question 3.
 4. **The camera:** the street is the biggest space so far. Is the kitchen's close camera right here,
    or should the street pull back a little (orthographic size 2.4)?

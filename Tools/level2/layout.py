@@ -127,7 +127,7 @@ BUS_STOP = dict(x=10.6, bench_x0=19.6, bench_x1=26.4)       # the sign's pole an
 EXIT_ZONE = dict(x0=70.0, x1=72.4, y0=3.6, y1=4.4)          # beside the open crate on the truck
 EXIT_CRATE = (73.5, 3.6)    # the crate the Pepper hops into: Crate_Bed, its top open
 EXIT_HOP_TO = (73.5, 4.15)  # into the crate, just under its rim
-NEXT_SCENE = ""             # the field, once its scene exists
+NEXT_SCENE = "Lvl3"         # the field, where the truck stops
 # Standing on the stall, the camera eases right and shows the truck with the cat in front.
 REVEAL_ZONE = dict(x0=56.0, x1=58.4, y0=2.55, y1=3.4)
 REVEAL_CAMERA = dict(ortho_size=4.0, screen_x=-0.4, aspect=16 / 9)

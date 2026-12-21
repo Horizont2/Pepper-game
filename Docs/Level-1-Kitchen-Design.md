@@ -22,8 +22,9 @@ climbs onto the sill and kicks the latch open. The window swings out, the evenin
 and the Pepper hops out onto the street. Three seeds from the chopped peppers lie hidden along the
 way. Bring all three, and the Pepper plants them in the flowerpot on the sill before it leaves.
 
-The kitchen is the first of three scenes. Out of the window is the street, and past the street
-the field: by the lore, the Pepper is going home to the field it came from.
+The kitchen is the first of three scenes. Out of the window is the street
+([Level 2](Level-2-Street-Design.md)), and past the street the field
+([Level 3](Level-3-Field-Design.md)): by the lore, the Pepper is going home to the field it came from.
 
 **Length:** 6–8 minutes for a first run, about 2 minutes for a run that knows the way.
 **Width:** 77 units of counter, in six sections. A section fits on one to two screens
@@ -224,8 +225,8 @@ have learned it, not a requirement.
 
 All feedback is in the world. The level shows no quest text on screen. The fade comes from the
 Figma UI, like the rest of the interface, and so does the end card, which belongs to the field at
-the end of the journey. The next scene is `NEXT_SCENE` in `layout.py`, written into `LevelExit`
-by the build; it stays empty until the street scene exists and is in the Build Settings.
+the end of the journey. The next scene is `NEXT_SCENE` in `layout.py` (`Lvl2`, the street), written
+into `LevelExit` by the build. All three levels are in the Build Settings, in order.
 
 ### Side — The lost seeds
 
@@ -279,7 +280,7 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `KillZone` + `HazardMarker` ✅ | Water: −20 HP, then back to the last marker touched. | The markers are wired into the kill zone in the Inspector. Uses the new `PepperController.PlaceAt(Vector2)`. |
 | `LatchLever` ✅ | Knocked flat by a landing on top, once: the upright collider switches off, the down pose swings flat from its hinge, and its `onPulled` UnityEvent fires. | Two poses and a sound. In the scene `onPulled` calls `WindowGate.Open`, wired in the Inspector. |
 | `WindowGate` ✅ | Hides the shut sashes, shows the open ones (with the evening light and the leaves) and the exit zone, and swings the sashes from full width, where they look the same as shut, to their open look. The garden is behind the glass all along. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
-| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out through the window (it rises, shrinks and fades). Then the fade, and the next scene loads: the street. | The fade (a `CanvasGroup`) is left empty until the Figma UI has it, and the next scene until the street exists: the sequence plays without them and ends on the open window. The end card is for the last level's exit. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
+| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out through the window (it rises, shrinks and fades). Then the fade, and the next scene loads: the street. | The fade (a `CanvasGroup`) is left empty until the Figma UI has it: the sequence plays without it, and the street loads as the Pepper goes out. The end card is for the last level's exit. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
 | Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
 | `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
 | `ParallaxLayer` ✅ | Allows a negative factor for the foreground layer. | Both factors now run from -1 to 1. |
@@ -431,6 +432,7 @@ width on top, so the flames became 0.5 wide and the dash's i-frames got a 0.1 s 
 | 21–22 Dec | Team review of this document. Playtest the reworked wall jump. |
 | 22–24 Dec | The route played end to end in the editor, the ending included. |
 | 21 Dec ✅ | The kitchen's art, drawn from code, and texture compression. |
+| 21 Dec ✅ | The street and the field, built the same way ([Level 2](Level-2-Street-Design.md), [Level 3](Level-3-Field-Design.md)). The three scenes load one after another. |
 | 24–28 Dec | Freed up by the art landing early: Gabi and Maryś go over the pictures and repaint any they want, a seed prefab with its own picture. |
 | 28–31 Dec | The Figma fade and end card hooked into `LevelExit`. |
 | 1–3 Jan | Enemy placement and tuning. Kitchen-pest re-skins if there is time. |
@@ -455,12 +457,16 @@ last the sink (it becomes a plain jump).
 7. ~~**The scene:** build the kitchen into Lvl1 and move the blockout course to a Sandbox scene,
    or the other way round?~~ Done the recommended way: the kitchen is Lvl1, the blockout is Sandbox.
 8. **Testing over the holidays:** who can play a build, and on which days?
-9. **The street and the field:** are they in the 7 January demo, and who designs them? The
-   kitchen took a day to build from `layout.py` and `draw_art.py`; the same tools can make the
-   other two.
+9. ~~**The street and the field:** are they in the 7 January demo, and who designs them?~~ Built
+   with the same tools: the street ([Level 2](Level-2-Street-Design.md)) and the field
+   ([Level 3](Level-3-Field-Design.md)), each with its own document and open questions. The
+   kitchen's way out loads the street, and the street's the field.
 10. **Where the seeds are planted:** in the kitchen's flowerpot, as built, or carried home and
     planted in the field? By the lore the field is the stronger ending, but then the seeds, the
     gems and the health have to carry over from scene to scene: a small shared asset that each
-    scene's objects point at in the Inspector, with nothing looked up at runtime.
-11. **The view from the window:** it shows a garden at sunset. Once the street's look is
-    settled, it should show the street, with the field on the horizon as the goal.
+    scene's objects point at in the Inspector, with nothing looked up at runtime. For now both
+    are built: the kitchen's three seeds go in the flowerpot, and the field has three of its own,
+    planted at the Pepper's mother plant (see the field document's open question 3).
+11. **The view from the window:** it shows a garden at sunset. The street's look is now drawn
+    (dusk, brick, lamplight): should the view show the street, with the field on the horizon as
+    the goal?

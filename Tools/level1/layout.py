@@ -141,9 +141,9 @@ EXIT_ZONE = dict(x0=69.5, x1=71.5, y0=1.1, y1=2.0)     # live once the window is
 FLOWERPOT = (70.9, 1.1)                                # where the seeds sprout
 EXIT_STAND_X = 70.25        # where the Pepper stops to plant the seeds, beside the pot
 EXIT_HOP_TO = (69.3, 1.3)   # the hop lands on the window's bottom rail, in the open window
-# The scene out of the window: the street, then the field the Pepper is going home to. Empty
-# until the street scene exists; then its name here, and the scene in the Build Settings.
-NEXT_SCENE = ""
+# The scene out of the window: the street, then the field the Pepper is going home to. It has
+# to be in the Build Settings, as all three levels are.
+NEXT_SCENE = "Lvl2"
 # Standing here, past CP3 on the wall shelf, the camera eases right and shows the window.
 # The follow camera is orthographic size 2, a view of about 7.1 x 4. The reveal pulls back
 # and puts the Pepper near the left edge (screen x -0.5 is the edge, 0 the middle).

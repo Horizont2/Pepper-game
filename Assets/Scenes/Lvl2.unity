@@ -19322,7 +19322,7 @@ MonoBehaviour:
   fadeDelay: 0.4
   fadeTime: 1.2
   endCard: {fileID: 0}
-  nextScene: 
+  nextScene: Lvl3
   onExitStarted:
     m_PersistentCalls:
       m_Calls:
