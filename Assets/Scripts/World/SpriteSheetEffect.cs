@@ -26,16 +26,26 @@ public class SpriteSheetEffect : MonoBehaviour
     [SerializeField] private bool hideWhenFinished = true;
     [Tooltip("Mirror horizontally. Set from code so a puff can face the way the player moved.")]
     [SerializeField] private bool flipX;
+    [Tooltip("Stay on the spot it was fired from instead of travelling with its parent. Dust " +
+             "kicked up by a landing or a wall jump belongs to the floor or the wall, and a " +
+             "puff that ran off with the Pepper read as a cloud stuck to it.")]
+    [SerializeField] private bool stayWhereFired;
 
     public bool IsPlaying { get; private set; }
 
     private float elapsed;
+
+    // Where the effect was placed under its parent, and where in the world it last fired.
+    // Pinning moves the transform, so the authored spot is put back before every firing.
+    private Vector3 restLocalPosition;
+    private Vector3 firedAt;
 
     private void Reset() => target = GetComponent<SpriteRenderer>();
 
     private void Awake()
     {
         if (target == null) target = GetComponent<SpriteRenderer>();
+        restLocalPosition = transform.localPosition;
 
         if (frames == null || frames.Length == 0)
             Debug.LogWarning($"[SpriteSheetEffect] '{name}' has no frames assigned; it will never show anything.", this);
@@ -53,6 +63,12 @@ public class SpriteSheetEffect : MonoBehaviour
 
         elapsed = 0f;
         IsPlaying = true;
+
+        if (stayWhereFired)
+        {
+            transform.localPosition = restLocalPosition;
+            firedAt = transform.position;
+        }
 
         if (target == null) return;
 
@@ -72,6 +88,13 @@ public class SpriteSheetEffect : MonoBehaviour
     {
         IsPlaying = false;
         if (hideWhenFinished && target != null) target.enabled = false;
+        if (stayWhereFired) transform.localPosition = restLocalPosition;
+    }
+
+    // After the parent has moved for the frame, so the effect is drawn where it was fired
+    private void LateUpdate()
+    {
+        if (stayWhereFired && IsPlaying) transform.position = firedAt;
     }
 
     private void Update()

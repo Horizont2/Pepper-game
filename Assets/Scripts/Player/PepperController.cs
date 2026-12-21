@@ -54,7 +54,11 @@ public class PepperController : MonoBehaviour
 
     [Header("Ground Detection")]
     [SerializeField] private Transform groundCheck;
-    [SerializeField] private Vector2 groundCheckSize = new Vector2(0.5f, 0.1f);
+    [Tooltip("Keep it narrower than the body. Walls and floors share a layer, so a box wider " +
+             "than the collider pokes into any wall the Pepper stands against and reports it " +
+             "as floor - every press beside a wall became a fresh ground jump, and the wall " +
+             "slide, wall jump and ledge grab, which all need the Pepper airborne, never ran.")]
+    [SerializeField] private Vector2 groundCheckSize = new Vector2(0.1f, 0.1f);
     [SerializeField] private LayerMask groundLayer;
 
     [Header("Wall Movement")]
@@ -62,14 +66,30 @@ public class PepperController : MonoBehaviour
     [SerializeField] private Transform wallCheck;
     [SerializeField] private Vector2 wallCheckSize = new Vector2(0.06f, 0.22f);
     [SerializeField] private LayerMask wallLayer;
-    [Tooltip("Capped fall speed while sliding down a wall.")]
-    [SerializeField] private float wallSlideSpeed = 1.2f;
+    [Tooltip("Fall speed while sliding down a wall. The speed the body really moves at, " +
+             "with gravity's own step already allowed for.")]
+    [SerializeField] private float wallSlideSpeed = 1.5f;
+    [Tooltip("How hard a fast fall is braked down to the slide speed, in units/s^2. Stopping " +
+             "dead reads as hitting glue; braking over a few frames is the screech that sells the grip.")]
+    [SerializeField] private float wallSlideGrip = 120f;
+    [Tooltip("Pressing away has to be held this long before the Pepper lets go of the wall. " +
+             "'Away, then jump' is the order most players press them in, and without the " +
+             "grace the Pepper dropped off before the jump arrived.")]
+    [SerializeField] private float wallStickTime = 0.15f;
     [Tooltip("Push away from the wall. X is the shove off it, Y the lift.")]
-    [SerializeField] private Vector2 wallJumpForce = new Vector2(4f, 8f);
-    [Tooltip("Movement input ignored right after a wall jump, or holding into the wall cancels it instantly.")]
-    [SerializeField] private float wallJumpLockTime = 0.18f;
+    [SerializeField] private Vector2 wallJumpForce = new Vector2(6f, 10f);
+    [Tooltip("Movement input fully ignored right after a wall jump, or holding into the wall " +
+             "cancels the shove before it has carried the Pepper anywhere.")]
+    [SerializeField] private float wallJumpLockTime = 0.1f;
+    [Tooltip("After the lock, air control comes back over this long rather than all at once. " +
+             "Handing it back in a single frame yanked the arc round in mid-flight.")]
+    [SerializeField] private float wallJumpControlRamp = 0.25f;
     [Tooltip("Grace period after leaving a wall where a wall jump still counts.")]
     [SerializeField] private float wallCoyoteTime = 0.12f;
+    [Tooltip("How far below its last kick-off point the Pepper has to drop before that same " +
+             "wall will hold it again. Without it one wall could be climbed alone, by kicking " +
+             "off it and drifting back, over and over.")]
+    [SerializeField] private float sameWallDrop = 0.1f;
 
     [Header("Ledge Grab")]
     [Tooltip("Empty child just above the head, in the same column as wallCheck. A wall at " +
@@ -107,13 +127,29 @@ public class PepperController : MonoBehaviour
     private LayerMask defaultExcludeLayers;
 
     private float wallCoyoteCounter;
-    private float wallJumpLockUntil;
+    private float wallJumpLockUntil = float.NegativeInfinity;
     private float ledgeLockUntil;
+
+    // The wall being slid down, or last slid down: +1 on the right, -1 on the left. Kept
+    // apart from the facing, because the facing is the first thing a press away changes -
+    // a wall jump that read the facing during the coyote grace kicked back into the wall.
+    private int wallSide;
+    private float wallStickCounter;
+
+    // The wall the last wall jump left and the height it left from. 0 once any other
+    // footing - the ground, a ledge, the opposite wall - has been touched since.
+    private int kickedOffSide;
+    private float kickedOffHeight;
+
+    // Sideways push held during a slide. The probe finds the wall a few pixels early, and a
+    // slide that began there would hang in the air beside it with nothing pressing it flat.
+    private const float WallHugSpeed = 1f;
 
     // Read by PepperAnimator and other systems
     public bool IsDashing { get; private set; }
     public bool IsGrounded { get; private set; }
     public bool IsFacingRight => isFacingRight;
+    private int FacingSign => isFacingRight ? 1 : -1;
     public bool IsTouchingWall { get; private set; }
     public bool IsWallSliding { get; private set; }
 
@@ -179,8 +215,11 @@ public class PepperController : MonoBehaviour
         jumpBufferCounter = 0f;
         coyoteTimeCounter = 0f;
         wallCoyoteCounter = 0f;
-        wallJumpLockUntil = 0f;
+        wallJumpLockUntil = float.NegativeInfinity;
         ledgeLockUntil = 0f;
+        wallSide = 0;
+        wallStickCounter = 0f;
+        kickedOffSide = 0;
         jumpCooldownTimer = 0f;
         horizontalInput = 0f;
 
@@ -266,12 +305,11 @@ public class PepperController : MonoBehaviour
             return;
         }
 
-        // The slide owns the fall: cap it and skip the extra gravity, or the clamp and
+        // The slide owns the fall: brake it and skip the extra gravity, or the brake and
         // the fall multiplier fight each other and the slide stutters.
         if (IsWallSliding)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x,
-                Mathf.Max(rb.linearVelocity.y, -wallSlideSpeed));
+            ApplyWallSlide();
             return;
         }
 
@@ -333,11 +371,14 @@ public class PepperController : MonoBehaviour
         // Edge-triggered, so landing fires once rather than every frame on the floor
         if (IsGrounded && !wasGrounded) OnLanded?.Invoke(fallSpeed);
 
+        // Standing on anything is fresh footing: every wall may hold the Pepper again
+        if (IsGrounded) kickedOffSide = 0;
+
         IsTouchingWall = wallCheck != null &&
                          Physics2D.OverlapBox(wallCheck.position, wallCheckSize, 0f, wallLayer);
 
-        // A slide needs the player to still be holding into the wall. Without that test
-        // the Pepper sticks to every surface it so much as brushes past in mid-air.
+        // Catching a ledge or starting a slide needs the player holding into the wall.
+        // Without that test the Pepper sticks to every surface it brushes past in mid-air.
         bool holdingIntoWall = Mathf.Abs(horizontalInput) > 0.01f && (horizontalInput > 0f) == isFacingRight;
 
         // A ledge is wall at hand height with nothing directly above it. The two probes are
@@ -358,8 +399,60 @@ public class PepperController : MonoBehaviour
             BeginLedgeHang();
         }
 
-        IsWallSliding = IsTouchingWall && !IsGrounded && rb.linearVelocity.y < 0f
-                        && holdingIntoWall && !IsLedgeHanging;
+        UpdateWallSlide(holdingIntoWall);
+    }
+
+    private void UpdateWallSlide(bool holdingIntoWall)
+    {
+        bool airborneOnWall = IsTouchingWall && !IsGrounded && !IsLedgeHanging;
+
+        if (IsWallSliding)
+        {
+            // Once on, the wall holds without the stick pressed into it - having to keep
+            // holding made the Pepper peel off the moment a thumb relaxed. Letting go is
+            // deliberate: down, or away for longer than the first half of a wall jump takes.
+            bool pressingAway = Mathf.Abs(horizontalInput) > 0.01f && !holdingIntoWall;
+            wallStickCounter = pressingAway ? wallStickCounter - Time.deltaTime : wallStickTime;
+
+            bool droppingOff = Input.GetAxisRaw("Vertical") < -0.5f;
+            IsWallSliding = airborneOnWall && !droppingOff && wallStickCounter > 0f;
+        }
+        else
+        {
+            // Starting one does need the stick held into the wall, or the Pepper would
+            // stick to every surface it so much as brushed past in mid-air.
+            IsWallSliding = airborneOnWall && rb.linearVelocity.y < 0f && holdingIntoWall
+                            && CanHoldWall(FacingSign);
+            wallStickCounter = wallStickTime;
+        }
+
+        if (!IsWallSliding) return;
+
+        wallSide = FacingSign;
+
+        // A different wall from the one last kicked off is fresh footing as well. That is
+        // what keeps a shaft climbable while a single wall is not.
+        if (kickedOffSide != wallSide) kickedOffSide = 0;
+    }
+
+    /// <summary>
+    /// The wall the Pepper last kicked off will not hold it again above the point it kicked
+    /// from. Kicking up and drifting back would otherwise climb a single wall forever.
+    /// </summary>
+    private bool CanHoldWall(int side) =>
+        side != kickedOffSide || rb.position.y < kickedOffHeight - sameWallDrop;
+
+    private void ApplyWallSlide()
+    {
+        // Gravity adds its own step after this runs. The target leaves room for it, so the
+        // speed the body actually moves at is wallSlideSpeed and not that plus one step.
+        float gravityStep = Physics2D.gravity.y * rb.gravityScale * Time.fixedDeltaTime;
+        float target = -wallSlideSpeed - gravityStep;
+
+        float vy = rb.linearVelocity.y;
+        if (vy < target) vy = Mathf.MoveTowards(vy, target, wallSlideGrip * Time.fixedDeltaTime);
+
+        rb.linearVelocity = new Vector2(wallSide * WallHugSpeed, vy);
     }
 
     /// <summary>The band directly below the clear probe: where the lip has to be.</summary>
@@ -374,8 +467,9 @@ public class PepperController : MonoBehaviour
         rb.gravityScale = 0f;
 
         // A ledge is footing. It gives back the dash the same way the ground does, or a
-        // long climb would run the Pepper out of options halfway up.
+        // long climb would run the Pepper out of options halfway up - and it frees every wall.
         canDash = true;
+        kickedOffSide = 0;
         jumpBufferCounter = 0f;
 
         OnLedgeGrabbed?.Invoke();
@@ -422,21 +516,33 @@ public class PepperController : MonoBehaviour
         // wall cancels the push before it has carried the Pepper anywhere.
         if (Time.time < wallJumpLockUntil) return;
 
+        float control = WallJumpControl();
+
         float targetSpeed = horizontalInput * moveSpeed;
         float speedDifference = targetSpeed - rb.linearVelocity.x;
         float accelRate = (Mathf.Abs(targetSpeed) > 0.01f) ? acceleration : deceleration;
 
         // Changing direction has to fight the existing speed as well as build the new one,
         // so without a boost a turn feels like wading. This is the difference between a
-        // character that pivots and one that slides.
+        // character that pivots and one that slides. Not while control is still coming back
+        // from a wall jump: the boost is exactly the yank the ramp is there to soften.
         bool isTurning = Mathf.Abs(targetSpeed) > 0.01f &&
                          Mathf.Abs(rb.linearVelocity.x) > 0.01f &&
                          Mathf.Sign(targetSpeed) != Mathf.Sign(rb.linearVelocity.x);
 
-        if (isTurning) accelRate *= turnAroundBoost;
+        if (isTurning && control >= 1f) accelRate *= turnAroundBoost;
 
-        float movement = speedDifference * accelRate;
+        float movement = speedDifference * accelRate * control;
         rb.AddForce(movement * Vector2.right);
+    }
+
+    /// <summary>0 the moment the wall-jump lock lifts, rising to 1 over the ramp; 1 otherwise.</summary>
+    private float WallJumpControl()
+    {
+        if (wallJumpControlRamp <= 0f || IsGrounded) return 1f;
+
+        float sinceLock = Time.time - wallJumpLockUntil;
+        return Mathf.Clamp01(sinceLock / wallJumpControlRamp);
     }
 
     private void ApplyFriction()
@@ -453,12 +559,16 @@ public class PepperController : MonoBehaviour
     {
         if (jumpBufferCounter <= 0f) return;
 
-        // Off the ground and still within the wall's grace period: this is a wall jump.
-        // Checked first, or the ground jump would swallow the press.
-        if (!IsGrounded && wallCoyoteCounter > 0f)
+        // Off the ground and on, or just off, a wall: this is a wall jump. Checked first,
+        // or the ground jump's coyote grace would swallow the press.
+        if (!IsGrounded)
         {
-            PerformWallJump();
-            return;
+            int side = WallJumpSide();
+            if (side != 0)
+            {
+                PerformWallJump(side);
+                return;
+            }
         }
 
         if (coyoteTimeCounter > 0f && jumpCooldownTimer <= 0f)
@@ -474,9 +584,29 @@ public class PepperController : MonoBehaviour
         }
     }
 
-    private void PerformWallJump()
+    /// <summary>Which wall an airborne jump press kicks off: +1 right, -1 left, 0 none.</summary>
+    private int WallJumpSide()
     {
-        float away = isFacingRight ? -1f : 1f;
+        if (IsWallSliding) return wallSide;
+
+        // Against a wall without sliding on it yet - still rising along it, or not holding
+        // into it. Waiting for the slide swallowed a press made on contact, and contact is
+        // exactly when players press.
+        if (IsTouchingWall && CanHoldWall(FacingSign)) return FacingSign;
+
+        // Just left one. The side it was on, not the facing - the press away has turned that.
+        if (wallCoyoteCounter > 0f) return wallSide;
+
+        return 0;
+    }
+
+    private void PerformWallJump(int side)
+    {
+        float away = -side;
+
+        // Raised before the turn below. The kick-off dust sits out in front of the Pepper,
+        // and until the flip, in front is the wall it is kicking off.
+        OnWallJumped?.Invoke();
 
         // Set the velocity outright rather than adding force: the push has to beat
         // whatever downward speed the slide had built up.
@@ -485,14 +615,15 @@ public class PepperController : MonoBehaviour
         // Turn to face the way the Pepper is now travelling
         if ((away > 0f) != isFacingRight) Flip();
 
+        kickedOffSide = side;
+        kickedOffHeight = rb.position.y;
+
         jumpBufferCounter = 0f;
         wallCoyoteCounter = 0f;
         coyoteTimeCounter = 0f;
         jumpCooldownTimer = jumpCooldown;
         wallJumpLockUntil = Time.time + wallJumpLockTime;
         IsWallSliding = false;
-
-        OnWallJumped?.Invoke();
     }
 
     /// <summary>Fall faster than we rise, and cut the jump short when the button is released.</summary>
@@ -528,6 +659,10 @@ public class PepperController : MonoBehaviour
         // The wall jump already set the facing; let it stand for the lock
         if (Time.time < wallJumpLockUntil) return;
 
+        // A slide faces the wall. Pressing away on it spends the stick grace; it is not a turn,
+        // and turning would swing the wall probe off the wall and drop the Pepper at once.
+        if (IsWallSliding) return;
+
         if (horizontalInput > 0f && !isFacingRight) Flip();
         else if (horizontalInput < 0f && isFacingRight) Flip();
     }
@@ -545,6 +680,10 @@ public class PepperController : MonoBehaviour
         canDash = false;
         dashReadyTime = Time.time + dashDuration + dashCooldown;
         IsDashing = true;
+
+        // Update stops checking the wall for the length of the dash, so a slide the dash
+        // started from would otherwise stay switched on - and its dust with it.
+        IsWallSliding = false;
 
         OnDashed?.Invoke();
 

@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 1576875028209041285}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.084, y: -0.21, z: 0}
+  m_LocalPosition: {x: -0.0755, y: -0.21, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -297,7 +297,7 @@ MonoBehaviour:
   apexGravity: 0.55
   turnAroundBoost: 2.2
   groundCheck: {fileID: 4294846154624479348}
-  groundCheckSize: {x: 0.5, y: 0.1}
+  groundCheckSize: {x: 0.1, y: 0.1}
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
@@ -306,10 +306,14 @@ MonoBehaviour:
   wallLayer:
     serializedVersion: 2
     m_Bits: 64
-  wallSlideSpeed: 1.2
+  wallSlideSpeed: 1.5
+  wallSlideGrip: 120
+  wallStickTime: 0.15
   wallJumpForce: {x: 6, y: 10}
-  wallJumpLockTime: 0.18
+  wallJumpLockTime: 0.1
+  wallJumpControlRamp: 0.25
   wallCoyoteTime: 0.12
+  sameWallDrop: 0.1
   ledgeCheck: {fileID: 8850000000000000002}
   ledgeCheckSize: {x: 0.06, y: 0.08}
   ledgeClimbForce: {x: 3, y: 5.5}
@@ -663,6 +667,7 @@ MonoBehaviour:
   playOnEnable: 1
   hideWhenFinished: 1
   flipX: 0
+  stayWhereFired: 1
 --- !u!1 &8820000000000000009
 GameObject:
   m_ObjectHideFlags: 0
@@ -778,6 +783,7 @@ MonoBehaviour:
   playOnEnable: 1
   hideWhenFinished: 1
   flipX: 1
+  stayWhereFired: 1
 --- !u!1 &8820000000000000013
 GameObject:
   m_ObjectHideFlags: 0
@@ -805,7 +811,7 @@ Transform:
   m_GameObject: {fileID: 8820000000000000013}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.035, y: -0.2, z: 0}
+  m_LocalPosition: {x: 0, y: -0.2, z: 0}
   m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -893,6 +899,7 @@ MonoBehaviour:
   playOnEnable: 1
   hideWhenFinished: 1
   flipX: 0
+  stayWhereFired: 1
 --- !u!114 &8820000000000000020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1271,6 +1278,7 @@ MonoBehaviour:
   playOnEnable: 1
   hideWhenFinished: 1
   flipX: 0
+  stayWhereFired: 1
 --- !u!1 &7508184891571263944
 GameObject:
   m_ObjectHideFlags: 0
@@ -4140,6 +4148,7 @@ MonoBehaviour:
   playOnEnable: 1
   hideWhenFinished: 1
   flipX: 0
+  stayWhereFired: 1
 --- !u!1 &8910000000000000001
 GameObject:
   m_ObjectHideFlags: 0
