@@ -23,6 +23,9 @@ public class Pickup : MonoBehaviour
     [SerializeField] private int amount = 1;
     [Tooltip("Collect it even at full health, wasting it. Off by default.")]
     [SerializeField] private bool consumeWhenFullHealth;
+    [Tooltip("Resource only. The counter it goes into, for something other than gems - a " +
+             "level's seeds, say. Leave empty for the counter on the Pepper itself.")]
+    [SerializeField] private ResourceCounter counter;
 
     [Header("References")]
     [SerializeField] private Collider2D trigger;
@@ -111,10 +114,10 @@ public class Pickup : MonoBehaviour
             return true;
         }
 
-        ResourceCounter counter = collector.GetComponent<ResourceCounter>();
-        if (counter == null) return false;
+        ResourceCounter target = counter != null ? counter : collector.GetComponent<ResourceCounter>();
+        if (target == null) return false;
 
-        counter.Add(amount);
+        target.Add(amount);
         return true;
     }
 

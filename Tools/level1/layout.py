@@ -1,7 +1,8 @@
 """
 Level 1 - The Kitchen. The layout as data: the single source the map, the traversal
 checks and, later, the scene are built from. Change a number here, re-run check.py and
-render_map.py, and the design document's map and the reachability table follow.
+render_map.py, and the design document's map and the reachability table follow;
+re-run build_scene.py and the Lvl1 scene follows.
 
 Units are Unity world units. The counter top is y = 0; one unit is roughly 12 cm of
 kitchen. x runs left to right through the level, which reads as one long wall of
@@ -72,7 +73,7 @@ HAZARDS = [
          cycle="as Burner_1", harmful="flame",
          note="Under the spice rack: dropping off the rack's right end clears it."),
     dict(name="SteamPot", kind="Launcher", x0=29.6, x1=30.4, y0=0.9, y1=1.3, launch=13.5,
-         cycle="idle 1.8 / lid rattle 0.6 / burst 0.4",
+         cycle="idle 1.8 / lid rattle 0.6 / burst 0.4", idle=1.8, warning=0.6, burst=0.4,
          note="Standing on the lid during the burst throws the Pepper up to the spice rack. Optional route."),
     dict(name="Drip", kind="TimedHazard", x0=41.95, x1=42.25, y0=0.9, y1=3.0, damage=10,
          cycle="drop swells 1.0 / falls / splash", harmful="falling drop",

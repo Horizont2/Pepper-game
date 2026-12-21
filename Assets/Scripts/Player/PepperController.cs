@@ -145,6 +145,10 @@ public class PepperController : MonoBehaviour
     // slide that began there would hang in the air beside it with nothing pressing it flat.
     private const float WallHugSpeed = 1f;
 
+    // Thrown by a launcher and still rising. Releasing jump does not cut a throw short:
+    // the Pepper never jumped, so letting go of the button must not take height away.
+    private bool isLaunched;
+
     // Read by PepperAnimator and other systems
     public bool IsDashing { get; private set; }
     public bool IsGrounded { get; private set; }
@@ -220,12 +224,55 @@ public class PepperController : MonoBehaviour
         wallSide = 0;
         wallStickCounter = 0f;
         kickedOffSide = 0;
+        isLaunched = false;
         jumpCooldownTimer = 0f;
         horizontalInput = 0f;
 
         if (rb != null) rb.gravityScale = defaultGravityScale;
         if (playerCollider != null) playerCollider.excludeLayers = defaultExcludeLayers;
         if (dashTrail != null) dashTrail.emitting = false;
+    }
+
+    /// <summary>
+    /// Thrown by something in the world - a steam burst, a sponge. The velocity is set
+    /// outright, and unlike a jump the rise is not cut short when jump is released. A zero
+    /// x keeps the current sideways speed, so a straight-up throw can still be steered.
+    /// Returns false when the throw did not take, so the thrower can try again.
+    /// </summary>
+    public bool Launch(Vector2 velocity)
+    {
+        // A dash owns the body until it ends. It is short, and the launcher tries again
+        // while the Pepper is still on it or in it.
+        if (IsDashing) return false;
+
+        if (IsLedgeHanging) ReleaseLedge();
+        IsWallSliding = false;
+
+        float vx = !Mathf.Approximately(velocity.x, 0f) ? velocity.x : rb.linearVelocity.x;
+        rb.linearVelocity = new Vector2(vx, velocity.y);
+        isLaunched = true;
+
+        // Spend the ground it was thrown from. The probe still touches the launcher for a
+        // frame, and a jump press buffered on the way down would fire off it as a normal
+        // jump and replace the throw with one two thirds the height.
+        jumpBufferCounter = 0f;
+        coyoteTimeCounter = 0f;
+        jumpCooldownTimer = jumpCooldown;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Put the Pepper somewhere else, standing still with nothing in progress. For a hazard
+    /// that returns it to a safe spot; a death goes through PlayerDeath instead.
+    /// </summary>
+    public void PlaceAt(Vector2 position)
+    {
+        CancelActions();
+
+        transform.position = position;
+        rb.position = position;
+        rb.linearVelocity = Vector2.zero;
     }
 
     private void OnEnable()
@@ -500,6 +547,7 @@ public class PepperController : MonoBehaviour
         ReleaseLedge();
 
         rb.linearVelocity = new Vector2((isFacingRight ? 1f : -1f) * ledgeClimbForce.x, ledgeClimbForce.y);
+        isLaunched = false;
 
         // The same press was buffered by HandleInput a few lines ago. Left alone it would
         // spend itself again as a ground jump the moment the Pepper lands.
@@ -575,6 +623,7 @@ public class PepperController : MonoBehaviour
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
             rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            isLaunched = false;
 
             jumpBufferCounter = 0f;
             coyoteTimeCounter = 0f;
@@ -611,6 +660,7 @@ public class PepperController : MonoBehaviour
         // Set the velocity outright rather than adding force: the push has to beat
         // whatever downward speed the slide had built up.
         rb.linearVelocity = new Vector2(away * wallJumpForce.x, wallJumpForce.y);
+        isLaunched = false;
 
         // Turn to face the way the Pepper is now travelling
         if ((away > 0f) != isFacingRight) Flip();
@@ -640,8 +690,11 @@ public class PepperController : MonoBehaviour
         if (rb.linearVelocity.y < 0)
         {
             rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (fallMultiplier - 1) * Time.fixedDeltaTime;
+
+            // Past the top of a throw: from here on it is an ordinary fall
+            isLaunched = false;
         }
-        else if (rb.linearVelocity.y > 0 && !jumpHeld)
+        else if (rb.linearVelocity.y > 0 && !jumpHeld && !isLaunched)
         {
             rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (lowJumpMultiplier - 1) * Time.fixedDeltaTime;
         }
