@@ -70,21 +70,23 @@ The backdrop is the sky, low hills with copses on them, a farmhouse with a lit w
 of pepper plants between the Pepper and the hills. Behind the playfield stand the apple tree, the
 water tower, the hive on its post, the scarecrow and the mother plant.
 
-The sky and the hills with the farmhouse are far layers (`ParallaxLayer`, anchored): the sky moves
-almost with the camera (0.95 of its travel), the hills 0.7, so they drift slowly while the field
-passes at full speed; their foot is always hidden behind the pepper plants. The sun is on the sky,
-so it stays in nearly the same place on screen, creeping in from the right: its edge shows in the
-orchard, half of it by the ditch, all of it by the end of the hay, and from the way home it sits
-half under the far hills behind the mother plant, so the end of the level is where the light is.
-The moon is on the sky too, on the other side: up over the hills by the gate as the Pepper climbs
-out of the crate, and slipping out of view to the left on the way.
+The sky, the hills with the farmhouse, the sun and the moon are far layers (`ParallaxLayer`,
+anchored): the sky moves almost with the camera (0.95 of its travel), the sun 0.8, the hills 0.7,
+so they drift slowly while the field passes at full speed; the hills' foot is always hidden behind
+the pepper plants. The sun comes in from the right by the shed and is whole on the way home, where it
+sits half under the far hills behind the mother plant, so the end of the level is where the light
+is. The moon is on the other side: up over the hills by the gate as the Pepper climbs out of
+the crate, and slipping out of view to the left in the orchard.
 
 The time of day runs on from scene to scene: the sun going down behind the field in the kitchen
 window, dusk on the street (the sun is behind the houses), and the last of it over the open field.
 
-Each far layer is laid out as it looks with the camera at `FAR_ANCHOR` in
-`Tools/level3/layout.py` and is anchored to that point, so where it is depends only on where the
-camera is: the same from the spawn, a checkpoint or a respawn. `check.py` proves, for every view the
+Each far layer is laid out as it looks with the camera at its anchor (`Tools/level3/layout.py`)
+and is anchored to that point, so where it is depends only on where the camera is: the same from the
+spawn, a checkpoint or a respawn. The sky and the hills are anchored in the middle of the field
+(`FAR_ANCHOR`) and run along all of it, in whole tiles; the sun is anchored at the camera's last
+view (`END_VIEW`) and the moon at its first (`START_VIEW`), so each is laid out where the player sees
+it, and the scene in the editor shows them there. `check.py` proves, for every view the
 camera can show, that no edge of a far picture comes into sight.
 
 ## 4. Moves tested
@@ -216,13 +218,13 @@ street document, section 9).
 
 ### Art
 
-`Tools/level3/draw_art.py` draws the field's 40 pictures into `Assets/Art/Field` (`Field`, `Sky`,
+`Tools/level3/draw_art.py` draws the field's 43 pictures into `Assets/Art/Field` (`Field`, `Sky`,
 `Props`, `Hay`, `Hazards`, `Home`), at 256 px per unit for props, 128 for the ground, the tree and the
 shed, 64 for things far away and the sky. Everything is compressed on import.
 
 | Group | Pictures |
 |---|---|
-| Sky | the late sunset with its sun, moon and stars, the hills (a tile), the farmhouse, the rows of pepper plants (a tile) |
+| Sky | the late sunset with its stars (a tile), the sun and the moon in their glows, the hills (a tile), the farmhouse, the rows of pepper plants (a tile) |
 | Field | soil, the grass along its top, the hedge, a firefly, a plain white square for tinting |
 | Props | the fallen crate, the stone wall, the stump, a branch (a tile), the apple tree's trunk and crown, the stepping stone, the valve box, the water tower and its deck |
 | Hay | three bale stacks, the haystack, the tool shed, the hive, its post, the clover |
@@ -276,10 +278,11 @@ tuning read from the Player in Lvl3. Current result: **every required move lands
 | Walk past each timed hazard between strikes | apples 0.18 s of 2.3 s, bees 0.21 s of 3.0 s |
 | Dash through the bees' stream | 191 ms to start the dash (at least 120 required) |
 | Camera reveal from the shed roof | shows the crow and the plant, keeps the Pepper 1.42 off the edge, fits the field's height (8.0 of 8.8) |
-| The sky fills every view / the hills span every view | 0.40 / 7.42 to spare |
+| The sky fills every view / the hills span every view | 0.40 / 22.42 to spare |
 | The hills' foot stays behind the pepper plants | 0.60 to spare |
 | The sun behind the mother plant, seen from the way home | x 70.6, its centre 0.35 under the far hills' crest |
 | The moon over the hills, seen from the crate | 0.07 over their crest, 0.35 under the top of the view |
+| The sun comes into view; the moon goes out of it | from x 57.2, whole 8.5 later; gone by x 15.2 |
 | The Pepper starts hidden in the crate, peeks over its rim, lands on it | 0.46 under, 0.14 over |
 | The truck's wheels stay behind the pepper plants; it drives out behind the hedge | 0.03 to spare; ends at x −5.2 |
 

@@ -202,27 +202,38 @@ def far_layers():
     rows.append(("The hills' foot stays behind the pepper plants", True, showing <= 0,
                  f"{-showing:.2f} units to spare at worst"))
 
-    plant = layout.MOTHER_PLANT
-    sun_x, sun_y = parallax.seen_at(sky, anchor, layout.SUN, layout.END_VIEW)
+    plant, sun, moon = layout.MOTHER_PLANT, layout.SUN, layout.MOON
+    half_w, half_h = follow["ortho_size"] * follow["aspect"], follow["ortho_size"]
+    sun_x, sun_y = parallax.seen_at(sun, sun["anchor"], sun["seen"], layout.END_VIEW)
     rows.append(("The sun sets behind the Pepper's plant, seen from the way home", True,
                  plant["x0"] <= sun_x <= plant["x1"], f"at x {sun_x:.1f}"))
-    # The sky and the hills move up and down alike, so the crest is where the sun is measured
+    # The sun and the hills move up and down alike, so the crest is where the sun is measured
     crest = parallax.seen_at(hills, anchor, (0.0, layout.FAR_RIDGE), layout.END_VIEW)[1]
     rows.append(("The sun is half under the far hills", True,
-                 sun_y <= crest < sun_y + layout.SUN_RADIUS, f"its centre {crest - sun_y:.2f} under their crest"))
-    moon_x, moon_y = parallax.seen_at(sky, anchor, layout.MOON, layout.START_VIEW)
+                 sun_y <= crest < sun_y + sun["radius"], f"its centre {crest - sun_y:.2f} under their crest"))
+    moon_x, moon_y = parallax.seen_at(moon, moon["anchor"], moon["seen"], layout.START_VIEW)
     crest = parallax.seen_at(hills, anchor, (0.0, layout.FAR_RIDGE), layout.START_VIEW)[1]
     cx, cy = layout.START_VIEW
-    half_w, half_h = follow["ortho_size"] * follow["aspect"], follow["ortho_size"]
-    r = layout.MOON_RADIUS
+    r = moon["radius"]
     rows.append(("The moon is up over the hills, seen from the crate", True,
                  moon_y - r >= crest and moon_y + r <= cy + half_h and abs(moon_x - cx) + r <= half_w,
                  f"{moon_y - r - crest:.2f} over their crest, {cy + half_h - moon_y - r:.2f} under the top of the view"))
-    half = follow["ortho_size"] * follow["aspect"]
-    first = next(cx / 10 for cx in range(-15, 700)
-                 if parallax.seen_at(sky, anchor, layout.SUN, (cx / 10, anchor[1]))[0] - cx / 10 < half + 0.85)
-    section = next(name for name, x0, x1, _, _ in layout.SECTIONS if x0 <= first < x1)
-    rows.append(("The sun is in view from", False, True, f"x {first:.1f} on ({section})"))
+
+    # Where each is on screen along the way: the sun comes in on the right, the moon goes out
+    # on the left, whole - neither hangs half cut at an edge for long
+    def screen_x(body, x):
+        return parallax.seen_at(body, body["anchor"], body["seen"], (x, anchor[1]))[0] - x
+
+    steps = [x / 10 for x in range(int(bounds["x0"] * 10), int(bounds["x1"] * 10) + 1)]
+    sun_in = next(x for x in steps if screen_x(sun, x) - sun["radius"] < half_w)
+    sun_whole = next(x for x in steps if screen_x(sun, x) + sun["radius"] < half_w)
+    moon_out = next(x for x in steps if screen_x(moon, x) + moon["radius"] < -half_w)
+    moon_part = next(x for x in steps if screen_x(moon, x) - moon["radius"] < -half_w)
+    section = next(name for name, x0, x1, _, _ in layout.SECTIONS if x0 <= sun_in < x1)
+    rows.append(("The sun comes into view", False, True,
+                 f"from x {sun_in:.1f} ({section}), whole {sun_whole - sun_in:.1f} units later"))
+    rows.append(("The moon goes out of view", False, True,
+                 f"by x {moon_out:.1f}, {moon_out - moon_part:.1f} units after its edge first goes"))
     return rows
 
 

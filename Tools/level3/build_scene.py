@@ -57,7 +57,7 @@ DITCH_MUD = "#4A3226"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0. The soft soil at the plant's foot
 # draws in front of the Pepper, so it settles into it.
-ORDER = dict(sky=-120, hills=-116, farmhouse=-114, truck=-113, crops=-112, tree=-108, scarecrow=-106,
+ORDER = dict(sky=-120, sun=-118, hills=-116, farmhouse=-114, truck=-113, crops=-112, tree=-108, scarecrow=-106,
              tower=-104, back_props=-100, ditch=-1, room=0, tops=1, props=1, sprouts=4, hazards=3, water=4,
              soil_front=5, crate_front=5)
 
@@ -68,10 +68,14 @@ def build_backdrop(field):
     and what stands behind the playfield: the apple tree, the water tower, the hive on its
     post, the scarecrow and the Pepper's own plant. No colliders."""
     back = Node("Backdrop", field)
-    # Far layers, each laid out as seen from FAR_ANCHOR and sliding against the camera
+    # Far layers, each laid out as seen from its anchor and sliding against the camera
     sky = layout.SKY
     sky_node = art_node("Sky", back, "sky", sky["x0"], sky["x1"], sky["y0"], sky["y1"], ORDER["sky"])
     scene.parallax(sky_node, sky["factor"], sky["vertical"], anchor=layout.FAR_ANCHOR)
+    for name, picture, body in (("Sun", "sun", layout.SUN), ("Moon", "moon", layout.MOON)):
+        (x, y), g = body["seen"], body["glow"]
+        node = art_node(name, back, picture, x - g, x + g, y - g, y + g, ORDER["sun"])
+        scene.parallax(node, body["factor"], body["vertical"], anchor=body["anchor"])
     hills = layout.HILLS
     far = Node("FarHills", back, ((hills["x0"] + hills["x1"]) / 2, (hills["y0"] + hills["y1"]) / 2))
     art_node("Hills", far, "far_hills", hills["x0"], hills["x1"], hills["y0"], hills["y1"], ORDER["hills"])

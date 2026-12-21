@@ -32,7 +32,7 @@ SKY_PPU = 64            # far away; the moon, the sun and the stars on it need t
 
 # --- Palette ------------------------------------------------------------------------------
 SKY_TOP, SKY_MID, SKY_LOW = "#262E5C", "#7A66A2", "#F59A5E"
-SUN, SUN_CORE = "#FFC870", "#FFEBB8"
+SUN, SUN_CORE, SUN_GLOW = "#FFC870", "#FFEBB8", "#FFC478"
 MOON, MOON_SHADE = "#FFF4D6", "#F1E2BE"
 HILL, HILL_DARK, HILL_FAR = "#8C7FAF", "#6F6596", "#A796BF"
 SOIL, SOIL_DARK, SOIL_LIGHT = "#8A5A3C", "#6B4430", "#A8734F"
@@ -80,36 +80,46 @@ def firefly(c):
 SKY = layout.SKY
 
 
-@asset("sky", "Sky", SKY["x1"] - SKY["x0"], SKY["y1"] - SKY["y0"], SKY_PPU)
+@asset("sky", "Sky", 16.0, SKY["y1"] - SKY["y0"], SKY_PPU, mode="tile")
 def sky(c):
     """The sky in the last minutes of the sunset: deep evening blue overhead with the stars out,
-    violet, a band of orange low over the hills, the sun half under them and the moon up on the
-    other side. A far layer that travels almost with the camera, so it is drawn only a little
-    wider than the widest view; the sun and the moon sit where layout.py puts them."""
+    violet, and a band of orange low over the hills. A far layer, tiled along the field; the sun
+    and the moon are far layers of their own."""
     horizon = 1.0 - SKY["y0"]
     c.gradient(0, horizon + 2.6, c.w, c.h, SKY_TOP, SKY_MID)
     c.gradient(0, 0, c.w, horizon + 2.7, SKY_MID, SKY_LOW)
     rng = random.Random(11)
-    for _ in range(48):
+    for _ in range(38):
         x = rng.uniform(0.3, c.w - 0.3)
         y = rng.uniform(horizon + 2.2, c.h - 0.2)
         r = rng.uniform(0.025, 0.06)
         # Fainter low down, where the glow still is
         alpha = int(rng.randint(130, 220) * min(1.0, (y - horizon - 1.6) / 2.4))
         c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, alpha), line=None)
-    sx, sy = layout.SUN[0] - SKY["x0"], layout.SUN[1] - SKY["y0"]
-    for r, a in ((2.8, 45), (1.9, 70), (1.3, 100)):
-        c.ellipse(sx - r, sy - r, sx + r, sy + r, fill=(255, 196, 120, a), line=None)
-    mx, my = layout.MOON[0] - SKY["x0"], layout.MOON[1] - SKY["y0"]
-    c.ellipse(mx - 0.7, my - 0.7, mx + 0.7, my + 0.7, fill=(255, 244, 214, 35), line=None)
-    c.soften(0.25)
-    r = layout.SUN_RADIUS
-    c.ellipse(sx - r, sy - r, sx + r, sy + r, fill=SUN, line=None)
-    c.ellipse(sx - r * 0.7, sy - r * 0.7, sx + r * 0.7, sy + r * 0.7, fill=SUN_CORE, line=None)
-    r = layout.MOON_RADIUS
-    c.ellipse(mx - r, my - r, mx + r, my + r, fill=MOON, line=None)
+
+
+SUN_LOOK, MOON_LOOK = layout.SUN, layout.MOON
+
+
+@asset("sun", "Sky", 2 * SUN_LOOK["glow"], 2 * SUN_LOOK["glow"], SKY_PPU)
+def sun(c):
+    """The sun going down, in its glow. The far hills in front cover its lower half."""
+    cx, cy = c.w / 2, c.h / 2
+    c.glow(cx, cy, SUN_LOOK["glow"], SUN_GLOW, 230, fall=1.3)
+    r = SUN_LOOK["radius"]
+    c.ellipse(cx - r, cy - r, cx + r, cy + r, fill=SUN, line=None)
+    c.ellipse(cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7, fill=SUN_CORE, line=None)
+
+
+@asset("moon", "Sky", 2 * MOON_LOOK["glow"], 2 * MOON_LOOK["glow"], 2 * SKY_PPU)
+def moon(c):
+    """The moon, just up, in a faint halo."""
+    cx, cy = c.w / 2, c.h / 2
+    c.glow(cx, cy, MOON_LOOK["glow"], MOON, 80)
+    r = MOON_LOOK["radius"]
+    c.ellipse(cx - r, cy - r, cx + r, cy + r, fill=MOON, line=None)
     for dx, dy, k in ((-0.09, 0.07, 0.3), (0.11, -0.06, 0.2), (0.03, 0.15, 0.17)):
-        c.ellipse(mx + dx - r * k, my + dy - r * k, mx + dx + r * k, my + dy + r * k, fill=MOON_SHADE, line=None)
+        c.ellipse(cx + dx - r * k, cy + dy - r * k, cx + dx + r * k, cy + dy + r * k, fill=MOON_SHADE, line=None)
 
 
 @asset("far_hills", "Sky", 16.0, 2.4, BACK_PPU, mode="tile")

@@ -141,36 +141,35 @@ CAMERA_BOUNDS = dict(x0=-5.0, x1=72.0, y0=GROUND, y1=7.0)
 FOLLOW_CAMERA = dict(ortho_size=2.0, aspect=16 / 9)    # the Main Camera's usual view
 
 # --- Far layers ---------------------------------------------------------------------------
-# The sky and the hills are parallax layers (ParallaxLayer, anchored). Each is laid out as it
-# looks with the camera at FAR_ANCHOR, and slides by factor of the camera's travel from there:
-# 1 travels with the camera, infinitely far away, 0 stands still. vertical is the same for the
-# camera's height, kept small so the hills stay down behind the pepper plants. check.py proves
-# that no edge of either ever comes into view.
+# The sky, the hills, the sun and the moon are parallax layers (ParallaxLayer, anchored). Each
+# is laid out as it looks with the camera at its anchor, and slides by factor of the camera's
+# travel from there: 1 travels with the camera, infinitely far away, 0 stands still. vertical
+# is the same for the camera's height, kept small so the hills stay down behind the pepper
+# plants. check.py proves that no edge of the sky or the hills ever comes into view.
+#
+# The sky and the hills are anchored in the middle of the field and laid out along all of it
+# (whole tiles), so the scene in the editor shows them everywhere. The sun and the moon are
+# each anchored where they matter and laid out there, so the editor shows them where the
+# player sees them: the sun behind the Pepper's own plant, seen from the way home, and the
+# moon over the hills by the gate, seen from the crate.
 FAR_ANCHOR = (35.0, 1.0)
-SKY = dict(x0=25.0, x1=45.0, y0=-2.6, y1=7.0, factor=0.95, vertical=0.2)
-HILLS = dict(x0=10.5, x1=58.5, y0=-0.15, y1=2.25, factor=0.7, vertical=0.2)
+SKY = dict(x0=-6.5, x1=73.5, y0=-2.6, y1=7.0, factor=0.95, vertical=0.2)
+HILLS = dict(x0=-6.5, x1=73.5, y0=-0.15, y1=2.25, factor=0.7, vertical=0.2)
 FARMHOUSE = dict(x0=28.7, x1=32.3, y0=0.3, y1=2.9)     # on the hills
 PEPPER_ROWS_TOP = 0.85      # the pepper plants in front of the hills hide anything lower
+FAR_RIDGE = HILLS["y0"] + 1.95 + 0.3    # the far hills' crest, as high as it goes, as laid out
 
 # The last minutes of the sunset, later than the street: the sun sits on the far hills, half
 # under them, and goes down behind the Pepper's own plant, seen from the way home - home is
-# where the light is. Far off, it creeps in from the right through the orchard and slides
-# slowly toward the plant. SUN is where it is laid out on the sky; SUN_SEEN where it is seen
-# at the end. FAR_RIDGE is the far hills' crest, as high as it goes, where they are laid out.
-FAR_RIDGE = HILLS["y0"] + 1.95 + 0.3
-SUN_SEEN = (70.6, 1.75)
-SUN_RADIUS = 0.85
+# where the light is. It is nearer than the stars and slides more: it comes in from the right
+# in the hay and settles behind the plant as the Pepper gets home.
 END_VIEW = (CAMERA_BOUNDS["x1"] - FOLLOW_CAMERA["ortho_size"] * FOLLOW_CAMERA["aspect"], FAR_ANCHOR[1])
-SUN = (SUN_SEEN[0] - SKY["factor"] * (END_VIEW[0] - FAR_ANCHOR[0]),
-       SUN_SEEN[1] - SKY["vertical"] * (END_VIEW[1] - FAR_ANCHOR[1]))
+SUN = dict(seen=(70.6, 1.75), anchor=END_VIEW, radius=0.85, glow=2.8, factor=0.8, vertical=0.2)
 # The moon is up behind the Pepper as it climbs out of the crate, over the hills by the gate,
-# and slips out of view to the left on the way. START_VIEW is the camera on the Pepper on the
-# crate, held inside the bounds.
+# and slips out of view to the left in the orchard. START_VIEW is the camera on the Pepper on
+# the crate, held inside the bounds.
 START_VIEW = (CAMERA_BOUNDS["x0"] + FOLLOW_CAMERA["ortho_size"] * FOLLOW_CAMERA["aspect"], SPAWN[1] + 0.25)
-MOON_SEEN = (START_VIEW[0] - 2.2, 2.5)
-MOON_RADIUS = 0.3
-MOON = (MOON_SEEN[0] - SKY["factor"] * (START_VIEW[0] - FAR_ANCHOR[0]),
-        MOON_SEEN[1] - SKY["vertical"] * (START_VIEW[1] - FAR_ANCHOR[1]))
+MOON = dict(seen=(START_VIEW[0] - 2.2, 2.5), anchor=START_VIEW, radius=0.3, glow=0.7, factor=0.9, vertical=0.2)
 
 # --- Sections -----------------------------------------------------------------------------
 SECTIONS = [

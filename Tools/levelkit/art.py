@@ -134,6 +134,22 @@ class Canvas:
         self.img = self.img.filter(ImageFilter.GaussianBlur(self.px(radius_units)))
         self.d = ImageDraw.Draw(self.img)
 
+    def glow(self, cx, cy, radius, colour, alpha, fall=1.5, steps=96):
+        """A round glow of one colour, alpha at the centre, fading to nothing at radius: by
+        (1 - d / radius) ** fall. Use it rather than soften for a glow on its own, with nothing
+        behind it: a blur mixes the empty black around a see-through shape into its edge, which
+        darkens it, and never quite reaches nothing, which shows the picture's square edge."""
+        mask = Image.new("L", self.img.size, 0)
+        md = ImageDraw.Draw(mask)
+        for i in range(steps, 0, -1):
+            t = i / steps
+            r = radius * t
+            md.ellipse(self.box(cx - r, cy - r, cx + r, cy + r), fill=round(alpha * (1 - t) ** fall))
+        layer = Image.new("RGBA", self.img.size, hex_rgba(colour))
+        layer.putalpha(mask)
+        self.img = Image.alpha_composite(self.img, layer)
+        self.d = ImageDraw.Draw(self.img)
+
     def result(self):
         return self.img.resize((self.pw, self.ph), Image.LANCZOS)
 
