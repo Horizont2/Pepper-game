@@ -10,6 +10,10 @@ public class ResourceCounter : MonoBehaviour
 {
     [SerializeField] private int startingAmount;
     [SerializeField] private int maxAmount = 9999;
+    [Tooltip("Optional, for the gem counter on the Player: the total the last level's way out " +
+             "handed over is added to the starting amount. Leave empty for a level's own " +
+             "counters, such as the seeds.")]
+    [SerializeField] private RunProgress carriedFrom;
 
     public int Amount { get; private set; }
 
@@ -18,7 +22,9 @@ public class ResourceCounter : MonoBehaviour
 
     private void Awake()
     {
-        Amount = Mathf.Clamp(startingAmount, 0, maxAmount);
+        // Set before anything reads it, and quietly: carried gems are not a pickup
+        int carried = carriedFrom != null ? carriedFrom.TakeGems() : 0;
+        Amount = Mathf.Clamp(startingAmount + carried, 0, maxAmount);
     }
 
     public void Add(int value)

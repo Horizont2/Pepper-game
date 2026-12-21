@@ -76,8 +76,13 @@ public class LevelExit : MonoBehaviour
 
     [Header("Next")]
     [Tooltip("The scene this way out leads to, loaded after the fade: the kitchen's is the street. " +
-             "Empty until that scene exists. It has to be in the Build Settings' scene list.")]
+             "Empty for the last level. It has to be in the Build Settings' scene list.")]
     [SerializeField] private string nextScene;
+    [Tooltip("Optional. Where the gems are handed over to the next scene. Health is not: the " +
+             "next level starts at full health.")]
+    [SerializeField] private RunProgress runProgress;
+    [Tooltip("The gem counter on the Player, whose total is handed over.")]
+    [SerializeField] private ResourceCounter gems;
 
     [Header("Events")]
     [Tooltip("The controls have just gone. The music's ending cue goes here.")]
@@ -176,7 +181,9 @@ public class LevelExit : MonoBehaviour
         if (endCard != null) endCard.SetActive(true);
         onFinished.Invoke();
 
-        if (!string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(nextScene);
+        if (string.IsNullOrEmpty(nextScene)) yield break;
+        if (runProgress != null && gems != null) runProgress.HandOver(gems.Amount);
+        SceneManager.LoadScene(nextScene);
     }
 
     /// <summary>Everything that could be mid-action is cancelled, then switched off - as on a death.</summary>

@@ -553,6 +553,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ResourceCounter
   startingAmount: 0
   maxAmount: 9999
+  carriedFrom: {fileID: 11400000, guid: 434da702a13b2cf4aa1c347fe2c0c1c5, type: 2}
 --- !u!1 &8820000000000000001
 GameObject:
   m_ObjectHideFlags: 0

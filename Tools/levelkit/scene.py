@@ -46,8 +46,10 @@ PLAYER_DEATH = 1960000015                       # stripped PlayerDeath
 PLAYER_COMBAT = 1960000013                      # stripped PepperCombat
 PLAYER_PARRY = 1960000014                       # stripped PepperParry
 PLAYER_BODY = 1960000017                        # stripped Rigidbody2D
+PLAYER_GEMS = 1960000016                        # stripped ResourceCounter: the gems
 PLAYER_SPRITE = 1102457643944670748             # the SpriteRenderer, inside Player.prefab
 PLAYER_PREFAB = "Assets/Prefabs/Player/Player.prefab"
+RUN_PROGRESS = "Assets/Data/RunProgress.asset"   # what the Pepper carries to the next level
 PLAYER_SPAWN = 1950000002
 CAMERA_BOUNDS_TRANSFORM = 704778788
 CAMERA_BOUNDS_POLYGON = 704778787
@@ -107,6 +109,11 @@ def colour(hex_code, alpha=1.0):
 def guid_of(asset):
     meta = open(os.path.join(REPO, asset + ".meta")).read()
     return re.search(r"^guid: (\w+)", meta, re.M).group(1)
+
+
+def asset_ref(asset):
+    """A reference to a ScriptableObject asset, such as the RunProgress."""
+    return f"{{fileID: 11400000, guid: {guid_of(asset)}, type: 2}}"
 
 
 def art_guid(art):
@@ -605,7 +612,7 @@ def level_exit(node, trigger, sprite, stand, hop, next_scene, seeds=0, seeds_nee
         ("seeds", ref(seeds)), ("seedsNeeded", seeds_needed), ("sprout", ref(sprout)),
         ("plantDelay", 0.4), ("growTime", 0.45), ("admireTime", 1.1),
         ("fade", ref(0)), ("fadeDelay", 0.4), ("fadeTime", 1.2), ("endCard", ref(0)),
-        ("nextScene", next_scene),
+        ("nextScene", next_scene), ("runProgress", asset_ref(RUN_PROGRESS)), ("gems", ref(PLAYER_GEMS)),
         ("onExitStarted", unity_event(on_started)),
         ("onSprouted", unity_event(on_sprouted)), ("onFinished", unity_event(on_finished))])
 
@@ -650,11 +657,13 @@ def reveal_camera(parent, zone, at, ortho_size, screen_x):
     return reveal
 
 
-def parallax(node, factor, vertical=1.0, drift=0.0):
-    """A ParallaxLayer on a backdrop node, moving against the Main Camera."""
+def parallax(node, factor, vertical=1.0, drift=0.0, anchor=None):
+    """A ParallaxLayer on a backdrop node, moving against the Main Camera. With an anchor, the
+    layer is where it is placed when the camera is at anchor, wherever the camera starts."""
     return node.script("Assets/Scripts/Camera/ParallaxLayer.cs", "ParallaxLayer", [
         ("cameraTransform", ref(MAIN_CAMERA_TRANSFORM)), ("parallaxFactor", num(factor)),
-        ("verticalFactor", num(vertical)), ("autoScrollSpeed", num(drift)), ("infiniteScroll", 0),
+        ("verticalFactor", num(vertical)), ("anchored", 1 if anchor else 0),
+        ("anchor", vec2(*(anchor or (0, 0)))), ("autoScrollSpeed", num(drift)), ("infiniteScroll", 0),
         ("tileWidth", 0), ("spriteRenderer", ref(0))])
 
 

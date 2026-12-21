@@ -19323,6 +19323,8 @@ MonoBehaviour:
   fadeTime: 1.2
   endCard: {fileID: 0}
   nextScene: Lvl3
+  runProgress: {fileID: 11400000, guid: 434da702a13b2cf4aa1c347fe2c0c1c5, type: 2}
+  gems: {fileID: 1960000016}
   onExitStarted:
     m_PersistentCalls:
       m_Calls:
