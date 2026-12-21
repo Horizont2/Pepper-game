@@ -102,6 +102,19 @@ public class AudioManager : MonoBehaviour
     [Tooltip("The greengrocer's scale springing back.")]
     [SerializeField] private GameSound scaleBounce = new GameSound();
 
+    [Header("Field")]
+    [Tooltip("An apple's tell: its stalk creaking as it wobbles.")]
+    [SerializeField] private GameSound appleWobble = new GameSound();
+    [Tooltip("The apple hitting the ground.")]
+    [SerializeField] private GameSound appleFall = new GameSound();
+    [Tooltip("The bees' tell: the hive's hum rising as they crowd the doorway.")]
+    [SerializeField] private GameSound beesGather = new GameSound();
+    [Tooltip("The bees pouring down to the clover.")]
+    [SerializeField] private GameSound beesSwarm = new GameSound();
+    [Tooltip("The sprinkler's tell: it spits and gurgles.")]
+    [SerializeField] private GameSound sprinklerSputter = new GameSound();
+    [SerializeField] private GameSound sprinklerJet = new GameSound();
+
     [Header("UI")]
     [SerializeField] private GameSound uiMove = new GameSound();
     [SerializeField] private GameSound uiConfirm = new GameSound();
@@ -277,6 +290,13 @@ public class AudioManager : MonoBehaviour
     public void PlayCarApproach(Transform at) => PlayAt(carApproach, at);
     public void PlayCarPass(Transform at) => PlayAt(carPass, at);
     public void PlayScaleBounce(Transform at) => PlayAt(scaleBounce, at);
+
+    public void PlayAppleWobble(Transform at) => PlayAt(appleWobble, at);
+    public void PlayAppleFall(Transform at) => PlayAt(appleFall, at);
+    public void PlayBeesGather(Transform at) => PlayAt(beesGather, at);
+    public void PlayBeesSwarm(Transform at) => PlayAt(beesSwarm, at);
+    public void PlaySprinklerSputter(Transform at) => PlayAt(sprinklerSputter, at);
+    public void PlaySprinklerJet(Transform at) => PlayAt(sprinklerJet, at);
 
     public void PlayUIMove() => Play(uiMove);
     public void PlayUIConfirm() => Play(uiConfirm);

@@ -1,0 +1,191 @@
+"""
+Walks the Pepper model through every move the Level 3 route asks for and reports which
+ones land. Run it after changing layout.py or retuning the Pepper:
+
+    python3 Tools/level3/check.py
+
+Exits non-zero if any required move fails.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+
+import layout  # noqa: E402
+from levelkit import REPO  # noqa: E402
+from levelkit.movement import Tuning, World  # noqa: E402
+from levelkit.moves import (body_at, evaluate, hold, launch_then, longest_safe_stretch, report, run,  # noqa: E402
+                            run_up_and_jump, shaft_climb)
+
+SCENE = os.path.join(REPO, "Assets", "Scenes", "Lvl3.unity")
+TUNING = Tuning.load(SCENE)
+WORLD = World(layout.SOLIDS, TUNING)
+JET = next(h for h in layout.HAZARDS if h["name"] == "Sprinkler")
+
+
+def jump(x, y, at, direction=1, world=WORLD, seconds=4, climb=True):
+    b = body_at(x, y, facing=direction)
+    return b, run(world, b, run_up_and_jump(direction, at, climb), seconds=seconds)
+
+
+def walk(x, y, direction=1, seconds=4, world=WORLD):
+    b = body_at(x, y, facing=direction)
+    return b, run(world, b, hold(direction), seconds=seconds)
+
+
+def standing_jump(x, y):
+    b = body_at(x, y)
+    state = {"pressed": False}
+
+    def policy(body, now):
+        press = not state["pressed"]
+        state["pressed"] = True
+        return 0, press, True
+    return b, run(WORLD, b, policy, seconds=2)
+
+
+def sprinkler(x):
+    """Stand on the jet, get thrown, hold right all the way."""
+    b = body_at(x, JET["y0"])
+    b.vy, b.launched, b.grounded = JET["launch"], True, False
+    return b, run(WORLD, b, launch_then(1, False), seconds=3)
+
+
+def climb_out(delay=0.0):
+    b = body_at(53.8, 0.0)
+    return b, run(WORLD, b, shaft_climb(WORLD, 1, "Shed", delay), seconds=8)
+
+
+# (label, required, expected surface, scenario)
+CHECKS = [
+    ("Crate -> walk off to the ground", True, "Ground_A",
+     lambda: walk(-2.4, 0.9)),
+    ("Ground -> stone wall (+0.85)", True, "StoneWall",
+     lambda: jump(5.6, 0.0, 6.3)),
+    ("Stone wall -> walk off into the field", True, "Ground_A",
+     lambda: walk(8.2, 0.85)),
+    ("Ground -> stump (+0.60)", True, "Stump",
+     lambda: jump(9.6, 0.0, 10.3)),
+    ("Stump -> low branch (+1.00, gap 0.40)", True, "Branch_Low",
+     lambda: jump(10.9, 0.6, 11.5)),
+    ("A jump under the low branch clears it", True, "Ground_A+clear",
+     lambda: jump(12.2, 0.0, 12.8, seconds=2)),
+    ("Low branch -> high branch (+0.80, gap 1.20)", True, "Branch_High",
+     lambda: jump(14.6, 1.8, 15.3)),
+    ("High branch -> top branch (+0.80, gap 0.80), optional", False, "Branch_Top",
+     lambda: jump(17.6, 2.8, 16.7, direction=-1)),
+    ("A standing jump on the low branch, under the top one, clears it", True, "Branch_Low+clear",
+     lambda: standing_jump(15.0, 1.8)),
+    ("High branch -> drop off its end to the ground", True, "Ground_A",
+     lambda: walk(19.2, 2.8)),
+    ("Bank -> stepping stone (down 0.10, gap 1.40)", True, "SteppingStone",
+     lambda: jump(27.6, 0.0, 28.75)),
+    ("Stepping stone -> far bank (+0.10, gap 1.40)", True, "Ground_B",
+     lambda: jump(30.3, -0.1, 30.95)),
+    ("Running jump off the bank onto the stone, and on, without stopping", True, "Ground_B",
+     lambda: (lambda b: (b, run(WORLD, b, two_hops(), seconds=4, until_landed=False)))(body_at(27.4, 0.0))),
+    ("Ground -> valve box (+0.90)", True, "ValveBox",
+     lambda: jump(32.7, 0.0, 33.5)),
+    ("Jet from its left edge, holding right -> tower deck", False, "TowerDeck",
+     lambda: sprinkler(34.05)),
+    ("Jet from its middle, holding right -> tower deck", False, "TowerDeck",
+     lambda: sprinkler(34.4)),
+    ("Jet from its right edge, holding right (no bump on the deck's underside)", False, "TowerDeck+clear",
+     lambda: sprinkler(34.75)),
+    ("Valve box -> tower deck without the jet (must NOT land)", True, "NOT_TowerDeck",
+     lambda: jump(34.3, 0.9, 35.15)),
+    ("Tower deck -> walk off to the ground", True, "Ground_B",
+     lambda: walk(37.6, 3.5)),
+    ("Ground -> bale 1 (+0.85)", True, "HayBale_1",
+     lambda: jump(46.6, 0.0, 47.3)),
+    ("Bale 1 -> bale 2 (+0.85)", True, "HayBale_2",
+     lambda: jump(48.0, 0.85, 48.7)),
+    ("Bale 2 -> bale 3 (+0.85)", True, "HayBale_3",
+     lambda: jump(49.4, 1.7, 50.1)),
+    ("Bale 3 -> haystack, ledge grab (+1.10)", True, "HayStack",
+     lambda: jump(50.6, 2.55, 51.45)),
+    ("Haystack -> shed roof (gap 1.60)", True, "Shed",
+     lambda: jump(52.0, 3.65, 52.9)),
+    ("Fallen between the hay and the shed -> wall-jump out, pressing on contact", True, "Shed",
+     lambda: climb_out()),
+    ("Wall-jump out, pressing 0.25 s late", True, "Shed",
+     lambda: climb_out(0.25)),
+    ("Shed roof -> walk off to the ground", True, "Ground_B",
+     lambda: walk(58.6, 3.6)),
+    ("Ground -> the rise (+0.60)", True, "Rise",
+     lambda: jump(61.0, 0.0, 61.7)),
+]
+
+
+def two_hops():
+    """A running jump onto the stone, and straight on to the far bank: one press each."""
+    pressed = set()
+
+    def policy(body, now):
+        hops = sum(1 for e in body.events if e[0] == "land")
+        if hops >= 2:
+            return None
+        at = (28.75, 30.95)[hops]
+        press = body.grounded and body.x >= at and hops not in pressed
+        if press:
+            pressed.add(hops)
+        return 1, press, True
+    return policy
+
+
+def hazard_timing():
+    """For each timed hazard, room to walk past between strikes, and for the bees a dash
+    straight through (see Tools/level1/check.py: the dash window at running speed)."""
+    MIN_WINDOW = 0.12
+    t = WORLD.t
+    body = t.collider_size[0]
+    after_dash = min(t.move_speed, t.dash_force * 0.5)
+    reach = t.dash_distance + t.dash_grace * after_dash
+    rows = []
+    for h in layout.HAZARDS:
+        if h["kind"] != "TimedHazard":
+            continue
+        width = h["x1"] - h["x0"]
+        crossing = (width + body) / t.move_speed
+        safe = longest_safe_stretch(h["phases"])
+        rows.append((f"Walk past {h['name']} between strikes", True, safe > crossing + 0.3,
+                     f"needs {crossing:.2f} s of {safe:.2f} s"))
+        if h["name"] == "Bees":
+            window = (reach - width - body) / t.move_speed
+            rows.append(("Dash through the bees' stream", True, window >= MIN_WINDOW,
+                         f"{window * 1000:.0f} ms to start the dash (at least {MIN_WINDOW * 1000:.0f})"))
+    return rows
+
+
+def reveal_framing():
+    """From anywhere in the zone on the shed roof, the view has to show the crow's ground and
+    the Pepper's plant, keep the Pepper clear of the edge, and fit the field's height."""
+    cam, zone = layout.REVEAL_CAMERA, layout.REVEAL_ZONE
+    tall = cam["ortho_size"] * 2
+    wide = tall * cam["aspect"]
+    plant = layout.MOTHER_PLANT
+    crow = next(e for e in layout.ENEMIES if e[0] == "Crow")
+    rows, shows, margin = [], True, 99.0
+    for x in (zone["x0"], zone["x1"]):
+        centre = x - cam["screen_x"] * wide
+        centre = min(centre, layout.CAMERA_BOUNDS["x1"] - wide / 2)
+        left, right = centre - wide / 2, centre + wide / 2
+        shows = shows and left <= crow[2] and right >= plant["x0"] + 0.6
+        margin = min(margin, x - left)
+    rows.append(("Reveal from the shed shows the crow and the plant", True, shows, f"view {wide:.1f} x {tall:.1f}"))
+    rows.append(("Reveal keeps the Pepper off the edge", True, margin >= 1.0, f"{margin:.2f} units at worst"))
+    room = layout.CAMERA_BOUNDS["y1"] - layout.CAMERA_BOUNDS["y0"]
+    rows.append(("Reveal fits the field's height", True, tall <= room, f"{tall:.1f} of {room:.1f}"))
+    return rows
+
+
+def main():
+    rows, traces = evaluate(CHECKS)
+    rows += hazard_timing() + reveal_framing()
+    return report(rows), rows, traces
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main()[0] else 0)
