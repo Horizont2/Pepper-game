@@ -19853,6 +19853,7 @@ MonoBehaviour:
   landOn: {fileID: 2195935979118998701}
   hopHeight: 0.4
   hopTime: 0.42
+  hopTurns: 0
   settleTime: 0.15
   props: []
   onStarted:

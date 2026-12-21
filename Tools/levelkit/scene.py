@@ -618,10 +618,11 @@ def level_exit(node, trigger, sprite, stand, hop, next_scene, seeds=0, seeds_nee
 
 
 def level_entrance(node, sprite, start, step, land, from_scale=1.0, fade_in=False, start_delay=0.3,
-                   come_time=0.6, hop_height=0.5, hop_time=0.45, settle_time=0.15, props=(),
+                   come_time=0.6, hop_height=0.5, hop_time=0.45, hop_turns=0.0, settle_time=0.15, props=(),
                    on_started=(), on_landed=(), on_finished=()):
     """The LevelEntrance: the Pepper appears at start, comes forward to step, growing from
-    from_scale (and fading in), hops to land, and the controls are back. start, step and land
+    from_scale (and fading in), hops to land, turning over hop_turns times on the way, and the
+    controls are back. start, step and land
     are Transforms. props move meanwhile, each (transform, travel, delay, time, accelerate,
     switch off after)."""
     moves = "".join(f"\n  - target: {ref(target)}\n    travel: {vec2(*travel)}\n    delay: {num(delay)}\n"
@@ -634,7 +635,7 @@ def level_entrance(node, sprite, start, step, land, from_scale=1.0, fade_in=Fals
         ("from", ref(start)), ("fromScale", num(from_scale)), ("fadeIn", 1 if fade_in else 0),
         ("stepOut", ref(step)), ("startDelay", num(start_delay)), ("comeTime", num(come_time)),
         ("landOn", ref(land)), ("hopHeight", num(hop_height)), ("hopTime", num(hop_time)),
-        ("settleTime", num(settle_time)), ("props", moves),
+        ("hopTurns", num(hop_turns)), ("settleTime", num(settle_time)), ("props", moves),
         ("onStarted", unity_event(on_started)), ("onLanded", unity_event(on_landed)),
         ("onFinished", unity_event(on_finished))])
 

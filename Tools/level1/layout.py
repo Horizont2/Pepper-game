@@ -121,6 +121,14 @@ ENEMIES = [
 
 # --- Checkpoints and spawn ----------------------------------------------------------
 SPAWN = (1.2, 0.3)
+# The way in: the Pepper was brought home from the market in a paper grocery bag, left lying on
+# its side on the counter by the fridge, its mouth toward the cutting board. The Pepper slides
+# out of the mouth and tumbles up onto the board, by the knife, where the level starts. Each
+# point is where its feet are; the hop lands on the spawn, so a death before the first
+# checkpoint puts it back where it landed.
+GROCERY_BAG = dict(x0=-2.55, x1=-0.65, y0=0.0, y1=1.0, mouth=0.3)  # mouth: the open end's width
+LEMON = (0.28, 0.0)         # rolled out of the bag ahead of the Pepper, by the board
+ENTRANCE = dict(start=(-1.7, 0.0), step=(-0.25, 0.0), land=SPAWN, hop_height=0.7, hop_time=0.6, turns=1.0)
 CHECKPOINTS = [("CP1", 37.2, 0.0), ("CP2", 47.6, 0.0), ("CP3", 57.6, 3.2)]
 
 # --- Pickups ------------------------------------------------------------------------

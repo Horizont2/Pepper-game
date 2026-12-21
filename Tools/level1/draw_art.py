@@ -392,6 +392,89 @@ def board_veg(c):
     c.rect(1.18, 0.12, 1.26, 0.18, fill=HERB, line=INK, width=0.008)
 
 
+# --- The grocery bag the Pepper came home in ---------------------------------------------
+BAG = layout.GROCERY_BAG
+KRAFT, KRAFT_DARK, KRAFT_LIGHT, KRAFT_INSIDE = "#C99D6B", "#A97B4D", "#E0BD8C", "#6B4A30"
+BREAD, BREAD_DARK, BREAD_LIGHT = "#D9A15A", "#B57A3A", "#EFC985"
+LEMON_YELLOW, LEMON_LIGHT = "#F2D14B", "#F8E58C"
+BAG_W, BAG_H = BAG["x1"] - BAG["x0"], BAG["y1"] - BAG["y0"]
+LOAF_OUT = 0.55             # how far the loaf pokes out of the mouth
+
+
+@asset("grocery_bag", "Props", BAG_W + LOAF_OUT, BAG_H, PROP_PPU)
+def grocery_bag(c):
+    """The bag lying on its side, seen from behind the Pepper: its far side, the dark inside
+    at the open end, and a loaf of bread poking out of the top of the mouth. The near side is
+    grocery_bag_front, in front of the Pepper, so the Pepper is hidden until it comes out."""
+    w, h, m = BAG_W, BAG_H, BAG["mouth"]
+    c.rect(0.02, 0.01, w - m, h - 0.01, fill=KRAFT_DARK, line=INK, width=0.016, r=0.04)
+    # The open end, seen a little from the side: the rim's far half and the dark inside
+    c.ellipse(w - m - 0.2, 0.0, w, h, fill=KRAFT, line=INK, width=0.016)
+    c.ellipse(w - m - 0.14, 0.06, w - 0.06, h - 0.06, fill=KRAFT_INSIDE, line=INK, width=0.012)
+    c.ellipse(w - m - 0.1, 0.1, w - m + 0.1, h - 0.3, fill=mix(KRAFT_INSIDE, INK, 0.35), line=None)
+    # The baguette, from deep in the bag out over the counter, tilted up, its scores lit
+    cx, cy, length, thick, tilt = w - m + LOAF_OUT / 2 - 0.12, h - 0.27, 1.25, 0.24, math.radians(11)
+    ca, sa = math.cos(tilt), math.sin(tilt)
+
+    def along(u, v):            # u along the loaf from its middle, v across it
+        return cx + u * ca - v * sa, cy + u * sa + v * ca
+
+    outline = []
+    for i in range(48):
+        a = 2 * math.pi * i / 48
+        # A long rounded loaf: flat along its sides, round at its ends
+        u = length / 2 * math.copysign(abs(math.cos(a)) ** 0.6, math.cos(a))
+        v = thick / 2 * math.copysign(abs(math.sin(a)) ** 0.8, math.sin(a))
+        outline.append(along(u, v))
+    c.poly(outline, fill=BREAD, line=INK, width=0.016)
+    c.poly([along(-length / 2 + 0.1, -thick / 2 + 0.03), along(length / 2 - 0.1, -thick / 2 + 0.03),
+            along(length / 2 - 0.2, -thick / 2 + 0.08), along(-length / 2 + 0.2, -thick / 2 + 0.08)],
+           fill=BREAD_DARK, line=None)
+    for k in range(4):
+        u = -0.1 + k * 0.17
+        c.line([along(u - 0.06, -0.035), along(u + 0.06, 0.06)], colour=BREAD_LIGHT, width=0.032)
+
+
+@asset("grocery_bag_front", "Props", BAG_W - BAG["mouth"], BAG_H, PROP_PPU)
+def grocery_bag_front(c):
+    """The near side of the bag, drawn in front of the Pepper: kraft paper with its folds, the
+    folded bottom at the closed end, the market's stamp, and the torn rim at the open end."""
+    w, h = c.w, c.h
+    c.rect(0.02, 0.01, w, h - 0.01, fill=KRAFT, line=INK, width=0.016, r=0.04)
+    # The folded bottom, at the closed end
+    c.rect(0.02, 0.01, 0.2, h - 0.01, fill=KRAFT_DARK, line=INK, width=0.014, r=0.04)
+    c.line([(0.11, 0.08), (0.11, h - 0.08)], colour=KRAFT, width=0.014)
+    # The side gusset's creases, and the lit top edge
+    c.line([(0.24, h * 0.5), (w - 0.05, h * 0.52)], colour=KRAFT_DARK, width=0.012)
+    c.line([(0.24, 0.16), (0.55, h * 0.5)], colour=KRAFT_DARK, width=0.01)
+    c.line([(0.24, h - 0.16), (0.55, h * 0.5)], colour=KRAFT_DARK, width=0.01)
+    c.line([(0.24, h - 0.05), (w - 0.06, h - 0.05)], colour=KRAFT_LIGHT, width=0.02)
+    c.rect(0.24, 0.02, w - 0.02, 0.09, fill=mix(KRAFT, INK, 0.12), line=None)
+    # The market's stamp: a red pepper with a green stalk, in a ring
+    sx, sy = 0.95, h * 0.5
+    c.ellipse(sx - 0.24, sy - 0.24, sx + 0.24, sy + 0.24, fill=None, line="#7A5A3C", width=0.02)
+    c.poly([(sx - 0.07, sy + 0.08), (sx + 0.08, sy + 0.08), (sx + 0.1, sy - 0.04), (sx, sy - 0.15),
+            (sx - 0.1, sy - 0.04)], fill=PAPRIKA, line=None)
+    c.rect(sx - 0.015, sy + 0.08, sx + 0.025, sy + 0.15, fill=HERB, line=None)
+    # The open end: the paper's torn, zigzag rim
+    pts = [(w - 0.08, h - 0.01)]
+    for k in range(9):
+        y = h - (k + 0.5) * h / 9
+        pts.append((w if k % 2 == 0 else w - 0.07, y))
+    pts.append((w - 0.08, 0.01))
+    c.poly(pts + [(w - 0.14, 0.01), (w - 0.14, h - 0.01)], fill=KRAFT, line=None)
+    c.line(pts, width=0.016)
+
+
+@asset("lemon", "Props", 0.34, 0.26, PROP_PPU)
+def lemon(c):
+    """A lemon that rolled out of the bag ahead of the Pepper."""
+    w, h = c.w, c.h
+    c.ellipse(0.03, 0.01, w - 0.03, h - 0.01, fill=LEMON_YELLOW, line=INK, width=0.014)
+    c.ellipse(w - 0.06, h / 2 - 0.035, w - 0.0, h / 2 + 0.035, fill=LEMON_YELLOW, line=INK, width=0.012)
+    c.ellipse(0.1, h - 0.11, 0.2, h - 0.06, fill=LEMON_LIGHT, line=None)
+
+
 def jar(c, contents, lid=CINNAMON):
     w, h = c.w, c.h
     lid_h = min(0.22, h * 0.18)

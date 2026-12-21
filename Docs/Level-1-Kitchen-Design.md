@@ -14,7 +14,8 @@ re-run the three, and the map, the numbers and the scene stay true.
 
 ## 1. The level in one paragraph
 
-The Pepper wakes up on a cutting board, next to a knife and what is left of the other
+The Pepper comes home from the market in a paper grocery bag, left on its side on the counter,
+and tumbles out of it onto a cutting board, next to a knife and what is left of the other
 vegetables. The only way out is the window at the far end of the kitchen, so it crosses the counter:
 over the spice jars, across a lit stove, through the sink, and up a tower of bottles to a wall shelf.
 From the shelf it drops to the counter in front of the window, gets past the rat that lives there,
@@ -108,7 +109,13 @@ values from `Player.prefab`:
 
 *Wake up, walk, jump. The knife teaches timing.*
 
-- **Spawn** on the board (x 1.2). The fridge side closes the level on the left.
+- **The way in:** the grocery bag the Pepper was brought home in lies on its side on the counter by
+  the fridge (x −2.55 → −0.65), a baguette poking out of its mouth and a lemon rolled out ahead.
+  As the scene starts the Pepper slides out of the mouth (it is hidden behind the bag's near side
+  until then) and tumbles, one whole turn, up onto the board. The controls are the player's once
+  it lands. The bag is only to look at: walking back into it just hides the Pepper again.
+- **Spawn** on the board (x 1.2), where the tumble lands. The fridge side closes the level on the
+  left.
 - **Knife** on the board at x 4.2. It rises, wobbles and glints (the tell), chops, sticks for half
   a second, then lifts. It hurts only while chopping or stuck. There is no way round it except
   waiting, which is the lesson.
@@ -282,7 +289,7 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `WindowGate` ✅ | Hides the shut sashes, shows the open ones (with the evening light and the leaves) and the exit zone, and swings the sashes from full width, where they look the same as shut, to their open look. The street is behind the glass all along. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
 | `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out through the window (it rises, shrinks and fades). Then the fade, it hands the gem count to `RunProgress`, and the next scene loads: the street. | The fade (a `CanvasGroup`) is left empty until the Figma UI has it: the sequence plays without it, and the street loads as the Pepper goes out. The end card is for the last level's exit. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
 | `RunProgress` ✅ | A small asset (`Assets/Data/RunProgress.asset`) that carries the gems from one scene to the next: the exit hands the count over as the next scene loads, and the Player's gem counter takes it as it wakes. Health is not carried: each scene starts at full health. | Wired in the Inspector on each level's exit and on the Player prefab's gem counter; nothing is looked up at runtime. Entering Play mode in the editor starts it empty. |
-| `LevelEntrance` ✅ | The way into the street and the field: the controls wait while the Pepper comes in (from a point, smaller and fading in if it comes from further back, forward to a step, then a hop to where the level begins), and props move on their own meanwhile (the truck drives off). | Plays once, as the scene starts; a death respawns as before. Events for the sounds: `onStarted`, `onLanded`, `onFinished`. The hop is `KinematicHop`, shared with `LevelExit`. The kitchen has none: the game starts there. |
+| `LevelEntrance` ✅ | The way into each level: the controls wait while the Pepper comes in (from a point, smaller and fading in if it comes from further back, forward to a step, then a hop to where the level begins, turning over on the way if asked), and props move on their own meanwhile (the truck drives off). | Plays once, as the scene starts; a death respawns as before. Events for the sounds: `onStarted`, `onLanded`, `onFinished`. The hop is `KinematicHop`, shared with `LevelExit`. In the kitchen the Pepper slides out of the grocery bag and tumbles onto the board (`hopTurns` 1): the turn is on its picture only, put back when it lands. |
 | Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
 | `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
 | `ParallaxLayer` ✅ | Allows a negative factor for the foreground layer. Optionally anchored: the layer is where it was placed when the camera is at a given point, wherever the camera starts. | Both factors now run from -1 to 1. The kitchen's layers are not anchored; the street's and the field's far layers are, so a checkpoint or a respawn sees them where the design put them. |
@@ -338,7 +345,7 @@ repeat. A run writes the same files every time, so a re-run with no drawing chan
 | Back wall | subway tiles, upper cabinets, the shadow under them, the flat back wall | ✅ |
 | On the wall | utensil rail, calendar, clock face, shelf brackets, towel rail, tap | ✅ |
 | Window | the street at dusk, a lane running off to the field and the setting sun, the frame, a sash (the pair shut, squeezed open), a leaf | ✅ |
-| Props | cutting board with chopped pepper, three jars, salt shaker, sugar bowl, pot, steam pot with the lid rattle and the steam, spice rack, sponge, upturned pot with a bowl, plate stack, soap dish, tea towel, oil tin, wall shelf, clock ledge, latch (up, down, base), flowerpot, sprout | ✅ |
+| Props | the grocery bag (its far side with the inside and a baguette; its near side, in front of the Pepper), a lemon, cutting board with chopped pepper, three jars, salt shaker, sugar bowl, pot, steam pot with the lid rattle and the steam, spice rack, sponge, upturned pot with a bowl, plate stack, soap dish, tea towel, oil tin, wall shelf, clock ledge, latch (up, down, base), flowerpot, sprout | ✅ |
 | Hazards | knife blade and handle, burner ring, sputter, flame, drop, falling drip, splash, water | ✅ |
 | Seeds | stay recoloured gems: the gem's Animator sets its sprite every frame, so a seed picture needs its own small prefab | |
 | Enemies (stretch) | cockroach, mouse and rat, each with idle, walk, attack, hurt and death | |
@@ -374,6 +381,9 @@ slot is all it takes; the build script never touches the slots, only the wiring.
 | Seed Pickup | a seed is picked up | the seed counter, through the `AudioManager`'s Quest Items |
 | Sprout | the sprout pops up | `LevelExit` (`onSprouted`) |
 | Level Complete | the Pepper reaches the way out | `LevelExit` (`onExitStarted`) |
+
+`LevelEntrance` has `onStarted`, `onLanded` and `onFinished` for the way in, empty for now and with
+no slot yet: the paper bag's rustle goes in `onStarted`, the soft bump on the board in `onLanded`.
 
 **Distance:** the hazards go off all the time, three burners included, so each of these sounds
 fades with its distance from the camera: full volume within 4 units (about half the screen's
@@ -412,6 +422,8 @@ result: **every required move lands.**
 | Dash through a burning burner | 191 ms to start the dash (at least 120 required) |
 | Burner 1 and Burner 2 never off together | holds, half a cycle apart |
 | Camera reveal from anywhere in its zone | shows the latch and at least 55% of the window, keeps the Pepper 1.5 units off the edge, fits the room's height |
+| The way in: hidden in the bag, all the way out of its mouth, lands on the board at the spawn | 0.41 to spare, 0.06 clear, at x 1.2 |
+| The tumble clears the counter and the board as it turns | 0.10 at its closest |
 
 The model leaves out the capsule's rounded ends and Box2D's contact skin, so a move that passes
 only by a hair is treated as a fail. Nothing on this route passes by a hair. It is still a model:

@@ -6,6 +6,7 @@ ones land. Run it after changing layout.py or retuning the Pepper:
 
 Exits non-zero if any required move fails, so it can sit in a pre-commit habit.
 """
+import math
 import os
 import sys
 
@@ -172,9 +173,59 @@ def reveal_framing():
     return rows
 
 
+# The Pepper's picture: the placeholder's frame is 69 x 44 px at 100 per unit, centred on the
+# pivot, FEET over its feet. For the tumble it is taken as the ellipse inside that frame.
+PICTURE_WIDTH, PICTURE_HEIGHT, FEET = 0.69, 0.44, 0.211
+
+
+def tumble_clearance(start, land, height, time, turns, steps=200):
+    """The lowest the turning picture gets over what is under it, along the hop's arc (the
+    arc KinematicHop flies: up to height over the start, landing at time). Only while it is
+    turned more than 30 degrees: nearly upright, its feet are on the surface it leaves or lands
+    on, as they should be."""
+    (x0, y0), (x1, y1) = start, land
+    dy = y1 - y0
+    apex = max(height, dy + 0.05)
+    vy = 2 * apex / time * (1 + math.sqrt(1 - dy / apex))
+    g = vy * vy / (2 * apex)
+    a, b = PICTURE_WIDTH / 2, PICTURE_HEIGHT / 2
+    worst = 99.0
+    for i in range(1, steps):
+        t = time * i / steps
+        x, pivot = x0 + (x1 - x0) * t / time, y0 + FEET + vy * t - g * t * t / 2
+        turn = 2 * math.pi * turns * t / time
+        if math.cos(turn) > math.cos(math.radians(30)):
+            continue
+        low = pivot - math.hypot(a * math.sin(turn), b * math.cos(turn))
+        under = max([s[4] for s in layout.SOLIDS if s[1] <= x <= s[2] and s[4] <= y0 + 1e-6 + max(0.0, dy)],
+                    default=0.0)
+        worst = min(worst, low - under)
+    return worst
+
+
+def entrance():
+    """The way in: hidden in the bag, all the way out of its mouth, then a tumble onto the
+    board that lands where the level starts and clears the counter and the board as it turns."""
+    bag, ent, board = layout.GROCERY_BAG, layout.ENTRANCE, layout.solid("CuttingBoard")
+    (sx, sy), (px, py), (lx, ly) = ent["start"], ent["step"], ent["land"]
+    half = PICTURE_WIDTH / 2
+    side = bag["x1"] - bag["mouth"]
+    hidden = min(sx - half - bag["x0"], side - sx - half, bag["y1"] - sy - PICTURE_HEIGHT)
+    clear = tumble_clearance(ent["step"], ent["land"], ent["hop_height"], ent["hop_time"], ent["turns"])
+    return [
+        ("The Pepper starts hidden in the grocery bag", True, hidden >= 0, f"{hidden:.2f} to spare"),
+        ("It slides all the way out of the bag's mouth", True, px - half >= bag["x1"],
+         f"{px - half - bag['x1']:.2f} clear of it"),
+        ("The way in lands on the cutting board, where the level starts", True,
+         (lx, ly) == layout.SPAWN and board[1] + 0.2 <= lx <= board[2] - 0.2 and ly == board[4], f"at x {lx:g}"),
+        ("The tumble clears the counter and the board as it turns", True, clear >= -0.01,
+         f"{clear:.2f} at its closest"),
+    ]
+
+
 def main():
     rows, traces = evaluate(CHECKS)
-    rows += hazard_timing() + reveal_framing()
+    rows += hazard_timing() + reveal_framing() + entrance()
     return report(rows), rows, traces
 
 

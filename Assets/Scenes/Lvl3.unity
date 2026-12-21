@@ -15944,6 +15944,7 @@ MonoBehaviour:
   landOn: {fileID: 2189350825553739831}
   hopHeight: 0.45
   hopTime: 0.45
+  hopTurns: 0
   settleTime: 0.15
   props:
   - target: {fileID: 2103942528812635361}

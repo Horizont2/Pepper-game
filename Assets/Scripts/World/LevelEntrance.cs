@@ -5,14 +5,15 @@ using UnityEngine.Events;
 
 /// <summary>
 /// The way into a level: a short beat before the controls are handed over, so each scene
-/// opens where the last one left off. On the street the Pepper comes out of the kitchen
-/// window onto the ledge; in the field it climbs out of the crate the farmer set down, the
-/// truck pulling away.
+/// opens where the last one left off. In the kitchen the Pepper slides out of the grocery bag
+/// it was brought home in and tumbles onto the cutting board; on the street it comes out of the
+/// kitchen window onto the ledge; in the field it climbs out of the crate the farmer set down,
+/// the truck pulling away.
 ///
 /// The Pepper appears at From - smaller and faded in from nothing, if it comes from further
-/// back - and comes forward to Step Out, growing to its size. Then it hops to Land On, and the
-/// controls are back. Meanwhile the props listed under Props move on their own: the truck
-/// drives off and is switched off once out of sight.
+/// back - and comes forward to Step Out, growing to its size. Then it hops to Land On, turning
+/// over in the air if Hop Turns says so, and the controls are back. Meanwhile the props listed
+/// under Props move on their own: the truck drives off and is switched off once out of sight.
 ///
 /// It plays once, as the scene starts. A death does not replay it: PlayerDeath puts the
 /// Pepper back at its respawn point. Everything is wired in the Inspector; the Pepper is
@@ -67,6 +68,9 @@ public class LevelEntrance : MonoBehaviour
     [Tooltip("How high the hop rises above where it starts.")]
     [SerializeField] private float hopHeight = 0.5f;
     [SerializeField] private float hopTime = 0.45f;
+    [Tooltip("Whole turns the Pepper's picture makes forward on the hop: a tumble out of a bag. " +
+             "0: none. Needs Player Sprite.")]
+    [SerializeField] private float hopTurns;
     [Tooltip("A moment on its feet before the controls come back.")]
     [SerializeField] private float settleTime = 0.15f;
 
@@ -88,6 +92,10 @@ public class LevelEntrance : MonoBehaviour
     public UnityEvent OnFinished => onFinished;
 
     public bool IsEntering { get; private set; }
+
+    // The picture while it tumbles, and how it was before, to put back if cut short
+    private Transform tumbling;
+    private Quaternion tumbleRest;
 
     // While entering, nothing hurts the Pepper: it cannot dodge yet
     private bool AbsorbEverything(Vector2 source) => true;
@@ -113,6 +121,11 @@ public class LevelEntrance : MonoBehaviour
     private void OnDisable()
     {
         if (IsEntering && playerHealth != null) playerHealth.DamageAbsorber -= AbsorbEverything;
+        if (tumbling != null)
+        {
+            tumbling.localRotation = tumbleRest;
+            tumbling = null;
+        }
     }
 
     private IEnumerator EnterRoutine()
@@ -156,6 +169,7 @@ public class LevelEntrance : MonoBehaviour
         {
             // One physics step so the body is at stepTo before the arc starts from it
             yield return new WaitForFixedUpdate();
+            if (hopTurns != 0f && playerSprite != null) StartCoroutine(Tumble(playerSprite.transform, hopTurns, hopTime));
             yield return KinematicHop.Hop(playerBody, playerBody.position, landOn.position, hopHeight, hopTime);
         }
         onLanded.Invoke();
@@ -194,6 +208,25 @@ public class LevelEntrance : MonoBehaviour
         player.enabled = true;
         if (combat != null) combat.enabled = true;
         if (parry != null) parry.enabled = true;
+    }
+
+    /// <summary>
+    /// The picture turns over forward, evenly, for as long as the hop lasts, then is put back
+    /// as it was. Forward is clockwise: the Pepper faces the way it hops, and facing left
+    /// mirrors the whole Pepper, the turn with it.
+    /// </summary>
+    private IEnumerator Tumble(Transform picture, float turns, float time)
+    {
+        tumbling = picture;
+        tumbleRest = picture.localRotation;
+        time = Mathf.Max(0.05f, time);
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            picture.localRotation = tumbleRest * Quaternion.Euler(0f, 0f, -360f * turns * (t / time));
+            yield return null;
+        }
+        picture.localRotation = tumbleRest;
+        tumbling = null;
     }
 
     private static IEnumerator Move(PropMove prop)

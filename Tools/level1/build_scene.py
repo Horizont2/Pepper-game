@@ -63,7 +63,7 @@ BACK_WALL, BASIN = "#ECDCC0", "#D5D9DD"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0.
 ORDER = dict(wall=-100, splash=-99, cabinets=-98, view=-97, fixtures=-95, sash=-95, frame=-94,
-             room=0, tops=1, props=1, hazards=3, water=4)
+             room=0, tops=1, props=1, hazards=3, water=4, bag_front=5)
 
 # --- Ambience moved into the kitchen ------------------------------------------------------
 # (prefab instance under Ambience, new name, x, y). Flies where a kitchen has them: the
@@ -247,6 +247,7 @@ def build_kitchen():
     scene.pickups(pickups, layout.GEMS, layout.CHERRIES, layout.SEEDS, seeds)
 
     extras = build_quest(quest, seeds, scene.light_shaft_prefab())
+    build_entrance(kitchen)
 
     scene.checkpoints(checkpoints, layout.CHECKPOINTS)
 
@@ -354,6 +355,27 @@ def build_quest(quest, seeds, light_shaft):
 
     build_reveal(quest)
     return [sprite_doc]
+
+
+def build_entrance(kitchen):
+    """The way in: the grocery bag the Pepper was brought home in, lying on its side on the
+    counter, and the LevelEntrance that slides the Pepper out of its mouth and tumbles it onto
+    the cutting board. The bag's near side draws in front of the Pepper, so it is hidden until
+    it comes out. No colliders: the bag is only to look at."""
+    sprite_ref, _ = scene.player_sprite()
+    bag, ent = layout.GROCERY_BAG, layout.ENTRANCE
+    x0, x1, y0, y1 = bag["x0"], bag["x1"], bag["y0"], bag["y1"]
+    entrance = Node("Entrance", kitchen, ((x0 + x1) / 2, (y0 + y1) / 2))
+    art_node("GroceryBag", entrance, "grocery_bag", x0, x1 + draw_art.LOAF_OUT, y0, y1, ORDER["props"])
+    art_node("GroceryBag_Front", entrance, "grocery_bag_front", x0, x1 - bag["mouth"], y0, y1, ORDER["bag_front"])
+    lx, ly = layout.LEMON
+    art_node("Lemon", entrance, "lemon", lx - 0.17, lx + 0.17, ly, ly + 0.26, ORDER["props"])
+
+    start = Node("From", entrance, (ent["start"][0], ent["start"][1] + FEET))
+    step = Node("StepOut", entrance, (ent["step"][0], ent["step"][1] + FEET))
+    land = Node("LandOn", entrance, (ent["land"][0], ent["land"][1] + FEET))
+    scene.level_entrance(entrance, sprite_ref, start.tr, step.tr, land.tr, start_delay=0.5, come_time=0.8,
+                         hop_height=ent["hop_height"], hop_time=ent["hop_time"], hop_turns=ent["turns"])
 
 
 def build_reveal(quest):
