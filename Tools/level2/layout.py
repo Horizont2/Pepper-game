@@ -148,19 +148,19 @@ WALL_TOP = 1.12                 # the garden wall's coping: the far town stands 
 FOLLOW_CAMERA = dict(ortho_size=2.0, aspect=16 / 9)    # the Main Camera's usual view
 
 # --- Far layers ---------------------------------------------------------------------------
-# The sky and the far town are parallax layers (ParallaxLayer, anchored). Each is laid out as
-# it looks with the camera at FAR_ANCHOR, and slides by factor of the camera's travel from
-# there. The sky moves almost with the camera, so one screen-and-a-bit of it serves the side
-# street and the far end alike. The town is half as far: it never reaches back to the side
-# street, so that view stays the field's.
+# The sky, the moon and the far town are parallax layers (ParallaxLayer, anchored). Each is
+# laid out as it looks with the camera at its anchor, and slides by factor of the camera's
+# travel from there: 1 travels with the camera, infinitely far away, 0 stands still. The sky
+# runs along the whole street in whole tiles, so the scene in the editor shows it down the side
+# street too. The town is half as far: it never reaches back to the side street, so that view
+# stays the field's.
 FAR_ANCHOR = (66.0, 2.0)
-SKY = dict(x0=58.0, x1=74.0, y0=-0.5, y1=9.0, factor=0.95, vertical=0.2)
+SKY = dict(x0=-10.0, x1=86.0, y0=-0.5, y1=9.0, factor=0.95, vertical=0.2)
 FAR_TOWN = dict(x0=58.6, x1=76.6, y0=0.3, y1=5.3, factor=0.5, vertical=0.2)
-# The moon hangs over the truck's bed as the Pepper stands beside the crate, the camera on it
-MOON_SEEN = (71.2, 5.25)
+# The moon hangs over the truck's bed as the Pepper stands beside the crate, the camera on it.
+# It is anchored at that view and laid out there, so the editor shows it over the truck too.
 EXIT_VIEW = ((EXIT_ZONE["x0"] + EXIT_ZONE["x1"]) / 2, 4.0)
-MOON = (MOON_SEEN[0] - SKY["factor"] * (EXIT_VIEW[0] - FAR_ANCHOR[0]),
-        MOON_SEEN[1] - SKY["vertical"] * (EXIT_VIEW[1] - FAR_ANCHOR[1]))
+MOON = dict(seen=(71.2, 5.25), anchor=EXIT_VIEW, radius=0.42, glow=0.8, factor=0.95, vertical=0.2)
 
 # --- Sections -----------------------------------------------------------------------------
 SECTIONS = [

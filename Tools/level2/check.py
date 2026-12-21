@@ -221,9 +221,13 @@ def far_layers():
                  f"{apart:.2f} units clear at worst"))
 
     truck, bed = layout.solid("Truck"), layout.solid("Crate_Bed")
-    moon_x, moon_y = parallax.seen_at(sky, anchor, layout.MOON, layout.EXIT_VIEW)
+    moon = layout.MOON
+    moon_x, moon_y = parallax.seen_at(moon, moon["anchor"], moon["seen"], layout.EXIT_VIEW)
     rows.append(("The moon hangs over the truck's bed, seen from the way out", True,
                  truck[1] <= moon_x <= bed[2], f"at x {moon_x:.1f}, y {moon_y:.2f}"))
+    top = layout.EXIT_VIEW[1] + follow["ortho_size"]
+    rows.append(("The moon is whole in that view, under its top", True, moon_y + moon["radius"] <= top,
+                 f"{top - moon_y - moon['radius']:.2f} to spare"))
     return rows
 
 

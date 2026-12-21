@@ -62,16 +62,18 @@ lilac (`#E8E2F2`), so the Pepper and the enemies sit in the same evening as the 
 | Accents | paprika / pepper yellow / pepper green | `#D4362A` / `#E8AE2E` / `#769652` |
 
 The sky shows in two places only, since the house fronts stand as high as the camera ever looks:
-down the side street, and over the low garden wall behind the truck, where the town ends. The sky
-and the far town are far layers (`ParallaxLayer`, anchored): the sky moves almost with the camera
-(0.95 of its travel), the town half as much, so the town slides behind the wall while the street
+down the side street, and over the low garden wall behind the truck, where the town ends. The sky,
+the moon and the far town are far layers (`ParallaxLayer`, anchored): the sky and the moon move
+almost with the camera (0.95 of its travel), the town half as much, so the town slides behind the wall while the street
 passes at full speed. The town is never seen down the side street; that view ends in the field.
 The moon hangs over the truck's bed as the Pepper stands beside the crate.
 
-Each far layer is laid out as it looks with the camera at `FAR_ANCHOR` in
-`Tools/level2/layout.py` and is anchored to that point, so where it is depends only on where the
-camera is: the same from the spawn, a checkpoint or a respawn. `check.py` proves, for every view the
-camera can show, that no edge of a far picture comes into sight.
+Each far layer is laid out as it looks with the camera at its anchor (`Tools/level2/layout.py`)
+and is anchored to that point, so where it is depends only on where the camera is: the same from the
+spawn, a checkpoint or a respawn. The sky and the town are anchored at `FAR_ANCHOR`; the sky runs
+along the whole street in whole tiles, so the editor shows it down the side street too. The moon is
+anchored at the view from the way out (`EXIT_VIEW`) and laid out there, over the truck. `check.py`
+proves, for every view the camera can show, that no edge of a far picture comes into sight.
 
 ## 4. Moves tested
 
@@ -207,13 +209,13 @@ one reaches all three; that is a few minutes in the editor and is left for whoev
 
 ### Art
 
-`Tools/level2/draw_art.py` draws the street's 50 pictures into `Assets/Art/Street` (`Street`,
+`Tools/level2/draw_art.py` draws the street's 51 pictures into `Assets/Art/Street` (`Street`,
 `Sky`, `Houses`, `Props`, `Truck`, `Hazards`), at 256 px per unit for props, 128 for the street and
 the house fronts, 64 for things far away and the sky. Everything is compressed on import.
 
 | Group | Pictures |
 |---|---|
-| Sky | the dusk with its moon and stars, the far town (a tile), the view down the side street with the field at its end |
+| Sky | the dusk with its stars (a tile), the moon in its halo, the far town (a tile), the view down the side street with the field at its end |
 | Houses | bricks, a brick pillar, the kitchen window from outside, a house window, a front door, a drainpipe, corner stones, shop plaster and cornice, a shop window, an awning, a street lamp, the bus stop, the bench |
 | Street | pavement, its walking strip, asphalt, the window ledge, the flower box and its flowers, the meter box, a leaf |
 | Props | four kinds of crate, the crate of peppers, the stall, its posts, roof and canvas edge, the scale |
@@ -267,7 +269,7 @@ tuning read from the Player in Lvl2. Current result: **every required move lands
 | The sky fills the view down the side street / over the garden wall | 1.00 / 0.60 to spare |
 | The far town spans the wall, its foot behind it | 0.46 / 0.22 to spare |
 | The far town never shows down the side street | 1.84 clear |
-| The moon over the truck's bed, seen from the way out | x 71.2 |
+| The moon over the truck's bed, seen from the way out, whole in that view | x 71.2, 0.33 under the view's top |
 | The way in starts in the kitchen window and lands on the ledge | at x 0.6, 1.0 from its end |
 
 ## 11. Open questions

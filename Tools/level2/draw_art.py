@@ -31,6 +31,7 @@ SKY_PPU = 64            # far away; the moon, the sun and the stars on it need t
 
 # --- Palette ------------------------------------------------------------------------------
 SKY_TOP, SKY_MID, SKY_LOW = "#6E73A8", "#B99AB8", "#F3B88C"
+MOON, MOON_SHADE = "#FFF4D6", "#F1E2BE"
 CITY, CITY_DARK = "#9A90B4", "#80789E"
 BRICK, BRICK_DARK, BRICK_LIGHT, MORTAR = "#C98B6B", "#B3765A", "#DBA283", "#E3C7AE"
 STONE, STONE_DARK, STONE_LIGHT = "#B8B0A6", "#958C83", "#D6CFC5"
@@ -75,11 +76,10 @@ def leaf(c):
 SKY = layout.SKY
 
 
-@asset("sky", "Sky", SKY["x1"] - SKY["x0"], SKY["y1"] - SKY["y0"], SKY_PPU)
+@asset("sky", "Sky", 16.0, SKY["y1"] - SKY["y0"], SKY_PPU, mode="tile")
 def sky(c):
     """The dusk where the houses stop: peach at the rooftops, lilac, then evening blue with a
-    first few stars. A far layer, drawn at the size it stands in the street so the moon is
-    round; the moon is where the layer puts it over the truck."""
+    first few stars. A far layer, tiled along the street; the moon is a far layer of its own."""
     base = -SKY["y0"]               # the picture's y of the street's y = 0
     c.gradient(0, base + 4.5, c.w, c.h, SKY_TOP, SKY_MID)
     c.gradient(0, 0, c.w, base + 4.6, SKY_MID, SKY_LOW)
@@ -88,11 +88,20 @@ def sky(c):
         x, y = rng.uniform(0.3, c.w - 0.3), rng.uniform(base + 6.2, c.h - 0.3)
         r = rng.uniform(0.035, 0.065)
         c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, rng.randint(150, 220)), line=None)
-    mx, my = layout.MOON[0] - SKY["x0"], layout.MOON[1] - SKY["y0"]
-    c.ellipse(mx - 0.75, my - 0.75, mx + 0.75, my + 0.75, fill=(255, 244, 214, 45), line=None)
-    c.ellipse(mx - 0.42, my - 0.42, mx + 0.42, my + 0.42, fill="#FFF4D6", line=None)
-    for dx, dy, r in ((-0.12, 0.1, 0.09), (0.15, -0.08, 0.06), (0.05, 0.2, 0.05)):
-        c.ellipse(mx + dx - r, my + dy - r, mx + dx + r, my + dy + r, fill="#F1E2BE", line=None)
+
+
+MOON_LOOK = layout.MOON
+
+
+@asset("moon", "Sky", 2 * MOON_LOOK["glow"], 2 * MOON_LOOK["glow"], 2 * SKY_PPU)
+def moon(c):
+    """The moon, up over the truck, in a faint halo."""
+    cx, cy = c.w / 2, c.h / 2
+    c.glow(cx, cy, MOON_LOOK["glow"], MOON, 90)
+    r = MOON_LOOK["radius"]
+    c.ellipse(cx - r, cy - r, cx + r, cy + r, fill=MOON, line=None)
+    for dx, dy, k in ((-0.12, 0.1, 0.21), (0.15, -0.08, 0.14), (0.05, 0.2, 0.12)):
+        c.ellipse(cx + dx - r * k, cy + dy - r * k, cx + dx + r * k, cy + dy + r * k, fill=MOON_SHADE, line=None)
 
 
 @asset("far_city", "Sky", layout.FAR_TOWN["x1"] - layout.FAR_TOWN["x0"], 5.0, BACK_PPU, mode="tile")

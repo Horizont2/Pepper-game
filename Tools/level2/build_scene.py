@@ -61,7 +61,7 @@ GARDEN_BRICK = "#E6D0C8"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0. The crate the Pepper climbs into
 # draws in front of it, so it disappears inside.
-ORDER = dict(sky=-120, town=-115, side_street=-112, wall=-110, facade=-105, furniture=-100, drain=-1,
+ORDER = dict(sky=-120, moon=-118, town=-115, side_street=-112, wall=-110, facade=-105, furniture=-100, drain=-1,
              room=0, shadow=0, tops=1, props=1, vehicle=1, hazards=3, water=4, crate_front=5)
 
 # Street lamps: x of each post. Their light falls on the pavement.
@@ -78,11 +78,15 @@ def build_backdrop(street):
     in front of them. No colliders: it is all behind the playfield."""
     back = Node("Backdrop", street)
     town = layout.TOWN_END
-    # Far layers, each laid out as seen from FAR_ANCHOR and sliding against the camera
+    # Far layers, each laid out as seen from its anchor and sliding against the camera
     for name, picture, far, order in (("Sky", "sky", layout.SKY, ORDER["sky"]),
                                       ("FarTown", "far_city", layout.FAR_TOWN, ORDER["town"])):
         node = art_node(name, back, picture, far["x0"], far["x1"], far["y0"], far["y1"], order)
         scene.parallax(node, far["factor"], far["vertical"], anchor=layout.FAR_ANCHOR)
+    moon = layout.MOON
+    (mx, my), g = moon["seen"], moon["glow"]
+    node = art_node("Moon", back, "moon", mx - g, mx + g, my - g, my + g, ORDER["moon"])
+    scene.parallax(node, moon["factor"], moon["vertical"], anchor=moon["anchor"])
     ss = layout.SIDE_STREET
     art_node("SideStreet", back, "side_street", ss["x0"], ss["x1"], ss["y0"], ss["y0"] + 10.1, ORDER["side_street"])
 
