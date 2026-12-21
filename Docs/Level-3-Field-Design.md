@@ -274,6 +274,7 @@ tuning read from the Player in Lvl3. Current result: **every required move lands
    soil, with the sprouts beside it.
 3. **Which seeds:** the field has its own three seeds, planted at the mother plant. The kitchen's
    three are planted in its flowerpot. Should the kitchen's seeds carry over instead, so there is one
-   seed quest across the demo? See the kitchen document's open question 10.
+   seed quest across the demo? See the kitchen document's open question 10. The gems already carry
+   over from the street (`RunProgress`), and the Pepper starts the field at full health.
 4. **The camera:** the field is open, like the street. The same question as there: the kitchen's
    close camera, or a little further back (orthographic size 2.4)?

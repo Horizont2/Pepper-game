@@ -268,8 +268,9 @@ tuning read from the Player in Lvl2. Current result: **every required move lands
 1. **The animals:** a pigeon and a cat are placeholders (Pig, Bear) for now. Who draws them?
 2. ~~**The exit:** the field's scene does not exist yet, so the way out ends in the crate.~~ The
    way out loads the field ([Level 3](Level-3-Field-Design.md)).
-3. **What carries over between scenes:** health, gems and, if the kitchen's seeds are the ones
-   planted in the field, the seeds. See the kitchen document's open question 10 and the field
+3. ~~**What carries over between scenes:** health, gems, the seeds?~~ The gems carry over
+   (`RunProgress`, see the kitchen document's open question 10); health is full again in each new
+   scene; the street has no seeds. Whether the kitchen's seeds go on to the field is the field
    document's open question 3.
 4. **The camera:** the street is the biggest space so far. Is the kitchen's close camera right here,
    or should the street pull back a little (orthographic size 2.4)?

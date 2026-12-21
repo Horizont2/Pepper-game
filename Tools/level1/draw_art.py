@@ -246,17 +246,94 @@ def sill(c):
 
 
 # --- The window ---------------------------------------------------------------------------
+# The street outside, in the street's own colours (Tools/level2/draw_art.py)
+DUSK_TOP, DUSK_MID, DUSK_LOW = "#6E73A8", "#B99AB8", "#F3B88C"
+TOWN, TOWN_DARK = "#9A90B4", "#80789E"
+LAMP_WARM, STREET_BRICK, STREET_CREAM = "#FFD58A", "#C98B6B", "#EAD9BC"
+STREET_STONE, STREET_STONE_LIGHT, STREET_ASPHALT, STREET_IRON = "#B8B0A6", "#D6CFC5", "#6F6B78", "#4E5560"
+FIELD_FAR, FIELD_NEAR = "#9DB27A", "#88A26A"
+
+
 @asset("window_view", "Window", layout.WINDOW["x1"] - layout.WINDOW["x0"],
        layout.WINDOW["y1"] - layout.WINDOW["y0"], WALL_PPU)
 def window_view(c):
-    """The garden at sunset, seen through the window from the start: the goal on the horizon."""
-    c.gradient(0, 0, c.w, c.h, "#A9C7D8", "#F6C9A0")
-    c.ellipse(c.w * 0.62, c.h * 0.32, c.w * 0.62 + 1.1, c.h * 0.32 + 1.1, fill="#FBE8B0", line=None)
-    c.poly([(0, 0), (0, 1.3), (0.9, 1.55), (1.9, 1.45), (2.8, 1.1), (2.8, 0)], fill="#9DB591", line=None)
-    c.poly([(1.6, 0), (2.4, 1.0), (3.4, 1.35), (4.4, 1.2), (c.w, 0.95), (c.w, 0)], fill="#7E9E73", line=None)
-    for x, h in ((0.5, 0.55), (0.75, 0.7), (4.3, 0.6)):
-        c.ellipse(x - 0.2, 1.25, x + 0.2, 1.25 + h, fill="#6D8C63", line=None)
-    c.rect(0, 0, c.w, 0.35, fill="#6F915F", line=None)
+    """The street at dusk, seen through the window from the start: across the road a lamp is
+    lit, a lane runs off between the houses, and at its end, in the last of the sun, the field
+    the Pepper is going home to - the goal on the horizon."""
+    w, h = c.w, c.h
+    hz, vx = 1.75, 2.9                      # the horizon, at the Pepper's eye, and where the lane meets it
+    dusk = lambda colour, k=0.3: mix(colour, TOWN_DARK, k)        # noqa: E731 - things in the evening shade
+    # The sky over the street: evening blue, lilac, peach at the horizon, the first stars
+    c.gradient(0, 2.6, w, h, DUSK_TOP, DUSK_MID)
+    c.gradient(0, 0, w, 2.65, DUSK_MID, DUSK_LOW)
+    rng = random.Random(11)
+    for _ in range(6):
+        x, y = rng.uniform(0.2, w - 0.2), rng.uniform(3.1, h - 0.15)
+        r = rng.uniform(0.018, 0.034)
+        c.ellipse(x - r, y - r, x + r, y + r, fill=(255, 250, 230, rng.randint(150, 220)), line=None)
+    # The last of the sun, going down behind the field
+    sx = vx + 0.1
+    for r, alpha in ((1.1, 40), (0.7, 70)):
+        c.ellipse(sx - r, hz - r, sx + r, hz + r, fill=(255, 214, 140, alpha), line=None)
+    c.ellipse(sx - 0.3, hz - 0.3, sx + 0.3, hz + 0.3, fill="#FFE3A0", line=None)
+    # The field: low hills, the rows of pepper plants, a tree and a farmhouse with a lit window
+    c.poly([(0.6, hz - 0.3), (0.6, hz + 0.05), (1.4, hz + 0.22), (2.2, hz + 0.08), (3.1, hz + 0.02),
+            (3.9, hz + 0.2), (4.6, hz + 0.1), (4.6, hz - 0.3)], fill=FIELD_FAR, line=None)
+    c.poly([(0.6, 0.55), (0.6, hz - 0.06), (1.8, hz - 0.01), (2.9, hz - 0.1), (4.0, hz - 0.02),
+            (4.6, hz - 0.08), (4.6, 0.55)], fill=FIELD_NEAR, line=None)
+    for y in (hz - 0.24, hz - 0.17):
+        c.line([(0.7, y), (4.5, y + 0.02)], colour=mix(FIELD_NEAR, "#5E7E4E", 0.5), width=0.012)
+    c.ellipse(2.08, hz + 0.02, 2.4, hz + 0.32, fill="#6D8C63", line=None)
+    c.rect(2.22, hz - 0.04, 2.26, hz + 0.05, fill="#5E5048", line=None)
+    c.rect(3.45, hz - 0.02, 3.72, hz + 0.16, fill="#C98B6B", line=None)
+    c.poly([(3.41, hz + 0.16), (3.585, hz + 0.29), (3.76, hz + 0.16)], fill="#9C5A43", line=None)
+    c.rect(3.53, hz + 0.03, 3.6, hz + 0.1, fill=LAMP_WARM, line=None)
+    # The town on either side, far off: rooftops and chimneys, a few windows lit
+    c.poly([(0, 0.55), (0, hz + 0.62), (0.3, hz + 0.62), (0.3, hz + 0.8), (0.42, hz + 0.8), (0.42, hz + 0.5),
+            (0.75, hz + 0.72), (1.05, hz + 0.45), (1.3, hz + 0.45), (1.3, 0.55)], fill=TOWN, line=None)
+    c.poly([(3.95, 0.55), (3.95, hz + 0.38), (4.3, hz + 0.6), (4.62, hz + 0.38), (4.62, hz + 0.52),
+            (4.74, hz + 0.52), (4.74, hz + 0.42), (w, hz + 0.42), (w, 0.55)], fill=TOWN, line=None)
+    for x, y in ((0.12, hz + 0.3), (0.58, hz + 0.2), (4.1, hz + 0.12), (4.8, hz + 0.2)):
+        c.rect(x, y, x + 0.07, y + 0.09, fill=LAMP_WARM, line=None)
+    # The lane running off to the field, houses either side of it
+    for side in (-1, 1):
+        near = 2.45 if side < 0 else 3.35
+        c.poly([(near, 0.55), (near, 1.5), (vx + side * 0.07, hz - 0.28), (vx + side * 0.07, hz - 0.3)],
+               fill=dusk(TOWN, 0.4), line=None)
+        for t in (0.25, 0.55):
+            x = near + (vx - near) * t
+            y = 1.05 + (hz - 0.3 - 1.05) * t
+            c.rect(x - 0.03, y, x + 0.03, y + 0.08 * (1 - t) + 0.03, fill=LAMP_WARM, line=None)
+    c.poly([(2.45, 0.55), (3.35, 0.55), (vx + 0.06, hz - 0.3), (vx - 0.06, hz - 0.3)], fill="#8A8694", line=None)
+    c.poly([(vx - 0.012, hz - 0.3), (vx + 0.012, hz - 0.3), (vx + 0.04, 0.55), (vx - 0.04, 0.55)],
+           fill=(240, 232, 210, 110), line=None)
+    # Across the road: two low shops by the lane, a tall house either side
+    for x0, x1, top, ridge in ((1.2, 2.45, 1.18, 1.46), (3.35, 4.2, 1.14, 1.4)):
+        c.rect(x0, 0.55, x1, top, fill=dusk(STREET_CREAM), line=None)
+        c.poly([(x0 - 0.05, top), ((x0 + x1) / 2, ridge), (x1 + 0.05, top)], fill=dusk("#9C5A43"), line=None)
+        c.rect(x0 + 0.15, 0.66, x1 - 0.15, 0.98, fill=LAMP_WARM, line=None)                 # the shop window
+        c.rect(x0 + 0.15, 0.98, x1 - 0.15, 1.04, fill=dusk("#C9473A", 0.2), line=None)      # its awning
+    c.rect(-0.05, 0.55, 1.25, 2.78, fill=dusk(STREET_BRICK), line=None)
+    c.rect(-0.05, 2.78, 1.3, 2.9, fill=dusk(STREET_STONE), line=None)
+    c.rect(4.15, 0.55, w + 0.05, 2.45, fill=dusk(STREET_BRICK, 0.38), line=None)
+    c.rect(4.1, 2.45, w + 0.05, 2.56, fill=dusk(STREET_STONE), line=None)
+    for x0, y0, lit in ((0.18, 0.95, True), (0.72, 0.95, False), (0.18, 1.8, False), (0.72, 1.8, True),
+                        (4.4, 0.95, True), (4.4, 1.7, True)):
+        c.rect(x0, y0, x0 + 0.34, y0 + 0.5, fill=LAMP_WARM if lit else dusk(TOWN_DARK, 0.3), line=None)
+        c.rect(x0 - 0.03, y0 - 0.05, x0 + 0.37, y0, fill=dusk(STREET_STONE), line=None)
+    # The far pavement and the road below
+    c.rect(0, 0.42, w, 0.58, fill=STREET_STONE, line=None)
+    c.rect(0, 0.56, w, 0.58, fill=STREET_STONE_LIGHT, line=None)
+    c.rect(0, 0, w, 0.42, fill=STREET_ASPHALT, line=None)
+    for x in (0.1, 0.9, 1.7, 2.5, 3.3, 4.1, 4.9):
+        c.rect(x, 0.17, x + 0.4, 0.21, fill=(240, 232, 210, 140), line=None)
+    # A street lamp, lit, its light on the pavement
+    lamp = 1.95
+    c.ellipse(lamp - 0.45, 0.4, lamp + 0.45, 0.6, fill=(255, 213, 138, 70), line=None)
+    c.ellipse(lamp - 0.3, 1.5, lamp + 0.3, 2.1, fill=(255, 213, 138, 60), line=None)
+    c.rect(lamp - 0.025, 0.5, lamp + 0.025, 1.68, fill=STREET_IRON, line=None)
+    c.rect(lamp - 0.07, 1.68, lamp + 0.07, 1.88, fill=LAMP_WARM, line=None)
+    c.poly([(lamp - 0.1, 1.88), (lamp, 1.96), (lamp + 0.1, 1.88)], fill=STREET_IRON, line=None)
 
 
 WIN = layout.WINDOW

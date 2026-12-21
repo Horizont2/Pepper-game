@@ -279,8 +279,9 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `Launcher` ✅ | Throws the Pepper up, either on a timer (steam) or on every landing (sponge). | Uses the new `PepperController.Launch(Vector2 velocity)`, which suppresses the early-release jump cut until the top of the arc, as the model assumes. |
 | `KillZone` + `HazardMarker` ✅ | Water: −20 HP, then back to the last marker touched. | The markers are wired into the kill zone in the Inspector. Uses the new `PepperController.PlaceAt(Vector2)`. |
 | `LatchLever` ✅ | Knocked flat by a landing on top, once: the upright collider switches off, the down pose swings flat from its hinge, and its `onPulled` UnityEvent fires. | Two poses and a sound. In the scene `onPulled` calls `WindowGate.Open`, wired in the Inspector. |
-| `WindowGate` ✅ | Hides the shut sashes, shows the open ones (with the evening light and the leaves) and the exit zone, and swings the sashes from full width, where they look the same as shut, to their open look. The garden is behind the glass all along. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
-| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out through the window (it rises, shrinks and fades). Then the fade, and the next scene loads: the street. | The fade (a `CanvasGroup`) is left empty until the Figma UI has it: the sequence plays without it, and the street loads as the Pepper goes out. The end card is for the last level's exit. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
+| `WindowGate` ✅ | Hides the shut sashes, shows the open ones (with the evening light and the leaves) and the exit zone, and swings the sashes from full width, where they look the same as shut, to their open look. The street is behind the glass all along. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
+| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out through the window (it rises, shrinks and fades). Then the fade, it hands the gem count to `RunProgress`, and the next scene loads: the street. | The fade (a `CanvasGroup`) is left empty until the Figma UI has it: the sequence plays without it, and the street loads as the Pepper goes out. The end card is for the last level's exit. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
+| `RunProgress` ✅ | A small asset (`Assets/Data/RunProgress.asset`) that carries the gems from one scene to the next: the exit hands the count over as the next scene loads, and the Player's gem counter takes it as it wakes. Health is not carried: each scene starts at full health. | Wired in the Inspector on each level's exit and on the Player prefab's gem counter; nothing is looked up at runtime. Entering Play mode in the editor starts it empty. |
 | Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
 | `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
 | `ParallaxLayer` ✅ | Allows a negative factor for the foreground layer. Optionally anchored: the layer is where it was placed when the camera is at a given point, wherever the camera starts. | Both factors now run from -1 to 1. The kitchen's layers are not anchored; the street's and the field's far layers are, so a checkpoint or a respawn sees them where the design put them. |
@@ -335,7 +336,7 @@ repeat. A run writes the same files every time, so a re-run with no drawing chan
 | Room | counter front and top, stove front (one of three ovens) and top, steel for the sink, the fridge's enamel side (the right wall mirrors it), the sill | ✅ |
 | Back wall | subway tiles, upper cabinets, the shadow under them, the flat back wall | ✅ |
 | On the wall | utensil rail, calendar, clock face, shelf brackets, towel rail, tap | ✅ |
-| Window | the garden at sunset, the frame, a sash (the pair shut, squeezed open), a leaf | ✅ |
+| Window | the street at dusk, a lane running off to the field and the setting sun, the frame, a sash (the pair shut, squeezed open), a leaf | ✅ |
 | Props | cutting board with chopped pepper, three jars, salt shaker, sugar bowl, pot, steam pot with the lid rattle and the steam, spice rack, sponge, upturned pot with a bowl, plate stack, soap dish, tea towel, oil tin, wall shelf, clock ledge, latch (up, down, base), flowerpot, sprout | ✅ |
 | Hazards | knife blade and handle, burner ring, sputter, flame, drop, falling drip, splash, water | ✅ |
 | Seeds | stay recoloured gems: the gem's Animator sets its sprite every frame, so a seed picture needs its own small prefab | |
@@ -462,11 +463,14 @@ last the sink (it becomes a plain jump).
    ([Level 3](Level-3-Field-Design.md)), each with its own document and open questions. The
    kitchen's way out loads the street, and the street's the field.
 10. **Where the seeds are planted:** in the kitchen's flowerpot, as built, or carried home and
-    planted in the field? By the lore the field is the stronger ending, but then the seeds, the
-    gems and the health have to carry over from scene to scene: a small shared asset that each
-    scene's objects point at in the Inspector, with nothing looked up at runtime. For now both
-    are built: the kitchen's three seeds go in the flowerpot, and the field has three of its own,
-    planted at the Pepper's mother plant (see the field document's open question 3).
-11. **The view from the window:** it shows a garden at sunset. The street's look is now drawn
-    (dusk, brick, lamplight): should the view show the street, with the field on the horizon as
-    the goal?
+    planted in the field? By the lore the field is the stronger ending. For now both are built:
+    the kitchen's three seeds go in the flowerpot, and the field has three of its own, planted at
+    the Pepper's mother plant (see the field document's open question 3). What carries over is
+    settled: the gems go from scene to scene through `Assets/Data/RunProgress.asset`, which each
+    level's exit and the Player's gem counter point at in the Inspector; health is full again in
+    every new scene; the seeds stay in their own level. Carrying the seeds too would be the same
+    small asset.
+11. ~~**The view from the window:** it shows a garden at sunset. Should it show the street?~~
+    Done: through the glass is the street at dusk, the lamp across the road lit, and a lane
+    running off between the houses to the field, with the sun going down behind it. The middle
+    of the window hides the lane until the sashes swing open.
