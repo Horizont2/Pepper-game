@@ -176,8 +176,10 @@ quest for now (see the kitchen document's open question 10).
 | Pigeon | `Pigeon` (Pig's) | S1, x 21.6–26.2 | in front of the bench, after the shoes; pecks |
 | Cat | `Cat` (Bear's) | S4, x 59.4–63.8 | guards the way to the truck; swipes |
 
-The animals are drawn by `Tools/animals` (see `Docs/img/animals.png`): each has its walk, attack,
-hurt and death frames, played by its own Animator. `ToasterAI` plays the attack as the wind-up
+The animals are painted by `Tools/animals` (see `Docs/img/animals.png`) in the levels' look: soft
+round shapes, an inked outline heavier underneath, one soft shade and a faint grain
+(`Tools/animals/brush.py`). Each has its walk, attack, hurt and death frames, played by its own
+Animator. `ToasterAI` plays the attack as the wind-up
 starts, so the strike lands with the hit; `HitFeedback` plays the flinch on every hit, and
 `EnemyDeath` plays it keeling over onto its back (the body stays shown, under the burst). Each
 prefab keeps the fight of the placeholder it replaced - health, damage, speeds and timing - with

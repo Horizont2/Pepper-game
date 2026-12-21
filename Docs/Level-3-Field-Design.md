@@ -186,8 +186,10 @@ Figma UI. Without all three, the Pepper still goes home: the planting is skipped
 | Field mouse | `FieldMouse` (Opossum's) | S2, x 38.6–41.6 | under the water tower; bites |
 | Crow | `Crow` (Bear's) | S4, x 63.0–66.8 | guards the way home; wings up, pecks |
 
-The animals are drawn by `Tools/animals` (see `Docs/img/animals.png`): each has its walk, attack,
-hurt and death frames, played by its own Animator. `ToasterAI` plays the attack as the wind-up
+The animals are painted by `Tools/animals` (see `Docs/img/animals.png`) in the levels' look: soft
+round shapes, an inked outline heavier underneath, one soft shade and a faint grain
+(`Tools/animals/brush.py`). Each has its walk, attack, hurt and death frames, played by its own
+Animator. `ToasterAI` plays the attack as the wind-up
 starts, so the strike lands with the hit; `HitFeedback` plays the flinch on every hit, and
 `EnemyDeath` plays it keeling over onto its back (the body stays shown, under the burst). Each
 prefab keeps the fight of the placeholder it replaced - health, damage, speeds and timing - with
