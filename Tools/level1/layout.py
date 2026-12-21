@@ -139,6 +139,13 @@ SEEDS = [("Seed_1", 32.5, 3.85), ("Seed_2", 46.05, -0.25), ("Seed_3", 56.5, 4.65
 WINDOW = dict(x0=66.5, x1=71.5, y0=1.3, y1=5.2)       # in the back wall, above the sill
 EXIT_ZONE = dict(x0=69.5, x1=71.5, y0=1.1, y1=2.0)     # live once the window is open
 FLOWERPOT = (70.9, 1.1)                                # where the seeds sprout
+EXIT_STAND_X = 70.25        # where the Pepper stops to plant the seeds, beside the pot
+EXIT_HOP_TO = (69.3, 1.3)   # the hop lands on the window's bottom rail, in the open window
+# Standing here, past CP3 on the wall shelf, the camera eases right and shows the window.
+# The follow camera is orthographic size 2, a view of about 7.1 x 4. The reveal pulls back
+# and puts the Pepper near the left edge (screen x -0.5 is the edge, 0 the middle).
+REVEAL_ZONE = dict(x0=58.0, x1=59.5, y0=3.2, y1=4.0)
+REVEAL_CAMERA = dict(ortho_size=3.6, screen_x=-0.38, aspect=16 / 9)
 CAMERA_BOUNDS = dict(x0=-4.0, x1=73.0, y0=-1.9, y1=6.5)
 
 # --- Sections -----------------------------------------------------------------------

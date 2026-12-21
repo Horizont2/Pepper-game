@@ -268,11 +268,11 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `TimedHazard` ✅ | Loops through named phases (duration, harmful or not, a visual to show, a shake for the tell, an animator state for later). While harmful, its trigger damages the Pepper through `HealthComponent.TakeDamage(amount, source)`, striking again every 0.3 s while it stays in. Sound listens to `OnPhaseStarted`. | A cycle offset puts the burner pair out of step. Knife, burners and drip are all this one component. The strike interval keeps a parry from answering one strike per physics step. |
 | `Launcher` ✅ | Throws the Pepper up, either on a timer (steam) or on every landing (sponge). | Uses the new `PepperController.Launch(Vector2 velocity)`, which suppresses the early-release jump cut until the top of the arc, as the model assumes. |
 | `KillZone` + `HazardMarker` ✅ | Water: −20 HP, then back to the last marker touched. | The markers are wired into the kill zone in the Inspector. Uses the new `PepperController.PlaceAt(Vector2)`. |
-| `LatchLever` | Tilts when landed on and raises a UnityEvent. | Two sprites and a sound. |
-| `WindowGate` | Swaps the closed window for the open one, switches on the light shaft, the leaves and the exit zone. | Listens to the lever. |
-| `LevelExit` | Takes control away, plays the hop onto the frame, fades out, shows the end card. | The fade and the end card are scene objects from the Figma UI. |
-| Seed counter + sprout | A second `ResourceCounter`. On exit, if it reads 3, the flowerpot's sprout animation plays first. | |
-| `CameraRevealZone` | Switches a second Cinemachine camera on while the Pepper is inside. | |
+| `LatchLever` ✅ | Knocked flat by a landing on top, once: the upright collider switches off, the down pose swings flat from its hinge, and its `onPulled` UnityEvent fires. | Two poses and a sound. In the scene `onPulled` calls `WindowGate.Open`, wired in the Inspector. |
+| `WindowGate` ✅ | Hides the shut glass, shows the open window (garden, sashes, evening light, leaves) and the exit zone, and swings the sashes open from full width to their open look. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
+| `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out into the garden (it rises, shrinks and fades). Then the fade and the end card. | The fade (a `CanvasGroup`) and the end card are left empty until the Figma UI has them: the sequence plays without them and ends on the open window. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
+| Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
+| `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
 | `ParallaxLayer` | Allow a negative factor for the foreground layer. | One-line range change. |
 
 ### Building the scene
@@ -284,9 +284,12 @@ python3 Tools/level1/build_scene.py
 ```
 
 It writes everything from `layout.py`: the room and the props as greybox boxes in the kitchen
-palette on the Ground layer, the back wall and the window, the sink (water, sponge, markers), the
-steam pot, the timed hazards with a greybox visual per phase, the pickups (seeds count into their own
-`Kitchen/Quest/SeedCounter`), the checkpoints and the three enemies with their patrol points. It
+palette on the Ground layer, the back wall, the sink (water, sponge, markers), the steam pot, the
+timed hazards with a greybox visual per phase, the pickups (seeds count into their own
+`Kitchen/Quest/SeedCounter`), the checkpoints and the three enemies with their patrol points. Under
+`Kitchen/Quest` it builds the way out: the window (shut, and open with the garden, the sashes, the
+evening light and the leaves), the latch wired to it, the flowerpot with its sprout, the exit with
+its stand and hop points, and the camera reveal with its own Cinemachine camera. It
 also moves the Player, PlayerSpawn, the camera bounds and the ambience into the kitchen, and switches
 the forest parallax off. Then it checks that every reference in the scene resolves and the hierarchy
 agrees with itself (`--check` runs only that).
@@ -353,6 +356,7 @@ result: **every required move lands.**
 | Walk past each timed hazard between strikes | knife 0.14 s of 2.0 s, burners 0.21 s of 2.1 s, drip 0.14 s of 1.4 s |
 | Dash through a burning burner | 191 ms to start the dash (at least 120 required) |
 | Burner 1 and Burner 2 never off together | holds, half a cycle apart |
+| Camera reveal from anywhere in its zone | shows the latch and at least 55% of the window, keeps the Pepper 1.5 units off the edge, fits the room's height |
 
 The model leaves out the capsule's rounded ends and Box2D's contact skin, so a move that passes
 only by a hair is treated as a fail. Nothing on this route passes by a hair. It is still a model:
@@ -369,12 +373,13 @@ width on top, so the flames became 0.5 wide and the dash's i-frames got a 0.1 s 
 
 | Dates | Work |
 |---|---|
-| 21–22 Dec | Team review of this document. Playtest the reworked wall jump. |
 | 21 Dec ✅ | Level geometry from `layout.py` in grey, with `Launcher` + `Launch()` and `KillZone` + markers. |
-| 22–24 Dec | The route played end to end in the editor. |
 | 21 Dec ✅ | `TimedHazard` for the knife, the burners and the drip. |
+| 21 Dec ✅ | Latch, window, exit sequence, seeds and sprout, camera reveal. The fade and the end card wait for the Figma UI. |
+| 21–22 Dec | Team review of this document. Playtest the reworked wall jump. |
+| 22–24 Dec | The route played end to end in the editor, the ending included. |
 | 24–28 Dec | Background and prop art, texture compression. |
-| 28–31 Dec | Latch, window, exit sequence, seeds and sprout, camera reveal. |
+| 28–31 Dec | Freed up by the ending landing early: whatever slipped from the art, and the Figma fade and end card hooked into `LevelExit`. |
 | 1–3 Jan | Enemy placement and tuning. Kitchen-pest re-skins if there is time. |
 | 3–5 Jan | Audio hook-up, polish, a profiling pass. |
 | 5–7 Jan | Buffer, bug fixing, the demo build. |

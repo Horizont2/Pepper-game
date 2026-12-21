@@ -5,7 +5,8 @@ Level 1 - The Kitchen. Builds the level into Assets/Scenes/Lvl1.unity from layou
     python3 Tools/level1/build_scene.py --check   only verify the scene
 
 What it owns: every object whose fileID is in OWNED - the whole Kitchen hierarchy, the
-three enemies and their patrol points. Each run deletes all of that and writes it again
+three enemies and their patrol points, and the stripped stand-in for the Player's sprite
+that the level exit fades. Each run deletes all of that and writes it again
 from layout.py, so a change made to those objects in the editor is lost on the next run:
 change layout.py or this file instead. Objects the team adds in the editor get Unity's
 own random fileIDs, which fall outside the range and are left alone.
@@ -19,6 +20,7 @@ hierarchy agrees with itself. verify() checks both after every build.
 """
 
 import hashlib
+import math
 import os
 import re
 import sys
@@ -40,9 +42,15 @@ LEGACY = (2000000000000000000, 2040000000000000000)
 # --- Scene objects outside the owned range ----------------------------------------------
 PLAYER_INSTANCE = 1308043381
 PLAYER_ROOT_TRANSFORM = 3092881144596631807     # inside Player.prefab
+PLAYER_ROOT = 1308043382                        # the stripped root Transform, in the scene
 PLAYER_CONTROLLER = 1960000012                  # stripped PepperController
 PLAYER_HEALTH = 1960000011                      # stripped HealthComponent
 PLAYER_DEATH = 1960000015                       # stripped PlayerDeath
+PLAYER_COMBAT = 1960000013                      # stripped PepperCombat
+PLAYER_PARRY = 1960000014                       # stripped PepperParry
+PLAYER_BODY = 1960000017                        # stripped Rigidbody2D
+PLAYER_SPRITE = 1102457643944670748             # the SpriteRenderer, inside Player.prefab
+PLAYER_PREFAB = "Assets/Prefabs/Player/Player.prefab"
 PLAYER_SPAWN = 1950000002
 CAMERA_BOUNDS_TRANSFORM = 704778788
 CAMERA_BOUNDS_POLYGON = 704778787
@@ -50,12 +58,18 @@ FOREST_PARALLAX = 1900000001
 ENEMIES = 1710000010
 SCENE_ROOTS = 9223372036854775807
 
+# Cinemachine 3.1.7's scripts, by guid: their source lives in the package, not the project
+CM_CAMERA = "f9dfa5b682dcd46bda6128250e975f58"
+CM_POSITION_COMPOSER = "886251e9a18ece04ea8e61686c173e1b"
+CM_CONFINER_2D = "f453f694addf4275988fac205bc91968"
+
 # --- Heights above a standing surface ---------------------------------------------------
 # The Pepper's feet are 0.211 below its pivot (CapsuleCollider2D offset -0.0455, height
 # 0.331). A pivot 0.25 up puts it a hair above the floor, so it settles rather than spawning
 # inside it. Checkpoints and hazard markers are respawn anchors, so they sit at the same height.
 STAND = 0.25
 PATROL_STAND = 0.15
+FEET = 0.211        # pivot to feet, for places the Pepper is put exactly rather than dropped
 
 # --- Look -------------------------------------------------------------------------------
 # The kitchen palette from the design document. The tile is white with an ink outline and a
@@ -85,7 +99,7 @@ STEEL, KNIFE_HANDLE, WATER = "#C9D1D9", "#5A3A28", "#7FB8E0"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0.
 ORDER = dict(wall=-100, splash=-99, cabinets=-98, frame=-97, glass=-96, fixtures=-95,
-             room=0, tops=1, props=1, hazards=3, water=4)
+             garden=-96, hills=-95, sash=-94, room=0, tops=1, props=1, hazards=3, water=4)
 
 # --- Ambience moved into the kitchen ------------------------------------------------------
 # (prefab instance under Ambience, new name, x, y). Flies where a kitchen has them: the
@@ -173,8 +187,9 @@ def transform(f, go, father, children, local, scale=(1, 1)):
             "  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}\n")
 
 
-def sprite_renderer(f, go, size, tint, order, sprite_guid):
-    # The same block Unity 6000.3 writes for a sliced sprite, as on the blockout's solids
+def sprite_renderer(f, go, size, tint, order, sprite_guid, sliced=True):
+    # The same block Unity 6000.3 writes for a sliced sprite, as on the blockout's solids.
+    # Simple mode is for things whose scale is set at runtime, like drifting leaves.
     return (f"--- !u!212 &{f}\nSpriteRenderer:\n  serializedVersion: 2\n"
             "  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n"
             "  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n"
@@ -195,7 +210,7 @@ def sprite_renderer(f, go, size, tint, order, sprite_guid):
             "  m_GlobalIlluminationMeshLod: 0\n  m_SortingLayerID: 0\n  m_SortingLayer: 0\n"
             f"  m_SortingOrder: {order}\n  m_MaskInteraction: 0\n"
             f"  m_Sprite: {{fileID: 21300000, guid: {sprite_guid}, type: 3}}\n"
-            f"  m_Color: {tint}\n  m_FlipX: 0\n  m_FlipY: 0\n  m_DrawMode: 1\n"
+            f"  m_Color: {tint}\n  m_FlipX: 0\n  m_FlipY: 0\n  m_DrawMode: {1 if sliced else 0}\n"
             f"  m_Size: {{x: {num(size[0])}, y: {num(size[1])}}}\n"
             "  m_AdaptiveModeThreshold: 0.5\n  m_SpriteTileMode: 0\n  m_WasSpriteAssigned: 1\n"
             "  m_SpriteSortPoint: 0\n")
@@ -224,15 +239,38 @@ def box_collider(f, go, size, trigger, offset=(0, 0)):
             f"  m_Size: {{x: {num(size[0])}, y: {num(size[1])}}}\n  m_EdgeRadius: 0\n")
 
 
-def mono(f, go, script_guid, cls, fields):
-    # A list value starts on its own line, so its key gets no trailing space
+def mono(f, go, script_guid, cls, fields, enabled=True):
+    """cls is the class name for project scripts, or the full Assembly::Namespace.Class
+    identifier for a package's."""
+    # A list or block value starts on its own line, so its key gets no trailing space
     body = "".join(f"  {k}:{'' if str(v).startswith(chr(10)) else ' '}{v}\n" for k, v in fields)
+    identifier = cls if "::" in cls else f"Assembly-CSharp::{cls}"
     return (f"--- !u!114 &{f}\nMonoBehaviour:\n"
             "  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n"
             "  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n"
-            f"  m_GameObject: {{fileID: {go}}}\n  m_Enabled: 1\n  m_EditorHideFlags: 0\n"
+            f"  m_GameObject: {{fileID: {go}}}\n  m_Enabled: {1 if enabled else 0}\n  m_EditorHideFlags: 0\n"
             f"  m_Script: {{fileID: 11500000, guid: {script_guid}, type: 3}}\n"
-            f"  m_Name: \n  m_EditorClassIdentifier: Assembly-CSharp::{cls}\n" + body)
+            f"  m_Name: \n  m_EditorClassIdentifier: {identifier}\n" + body)
+
+
+def unity_event(calls=()):
+    """A UnityEvent. Each call is (target component, "Type, Assembly", method), wired the
+    way the Inspector wires a no-argument call that runs in play mode only."""
+    if not calls:
+        return "\n    m_PersistentCalls:\n      m_Calls: []"
+    out = "\n    m_PersistentCalls:\n      m_Calls:"
+    for target, type_name, method in calls:
+        out += (f"\n      - m_Target: {ref(target)}\n        m_TargetAssemblyTypeName: {type_name}\n"
+                f"        m_MethodName: {method}\n        m_Mode: 1\n        m_Arguments:\n"
+                "          m_ObjectArgument: {fileID: 0}\n"
+                "          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine\n"
+                "          m_IntArgument: 0\n          m_FloatArgument: 0\n          m_StringArgument: \n"
+                "          m_BoolArgument: 0\n        m_CallState: 2")
+    return out
+
+
+def vec2(x, y):
+    return f"{{x: {num(x)}, y: {num(y)}}}"
 
 
 # --- The hierarchy ------------------------------------------------------------------------
@@ -255,9 +293,9 @@ class Node:
     go = property(lambda self: fid(self.path, GO))
     tr = property(lambda self: fid(self.path, TR))
 
-    def sprite(self, size, tint, order):
+    def sprite(self, size, tint, order, sliced=True):
         f = fid(self.path, SR)
-        self.components.append((f, sprite_renderer(f, self.go, size, tint, order, TILE_GUID)))
+        self.components.append((f, sprite_renderer(f, self.go, size, tint, order, TILE_GUID, sliced)))
         return f
 
     def box(self, size, trigger=False, offset=(0, 0)):
@@ -265,9 +303,11 @@ class Node:
         self.components.append((f, box_collider(f, self.go, size, trigger, offset)))
         return f
 
-    def script(self, asset, cls, fields):
-        f = fid(self.path, MONO)
-        self.components.append((f, mono(f, self.go, guid_of(asset), cls, fields)))
+    def script(self, asset, cls, fields, slot=None, enabled=True, guid=None):
+        """A MonoBehaviour. A second one on the same object needs its own slot (7 to 9); a
+        package's script is given by guid, since its source is not in the project."""
+        f = fid(self.path, MONO if slot is None else slot)
+        self.components.append((f, mono(f, self.go, guid or guid_of(asset), cls, fields, enabled)))
         return f
 
     def emit(self):
@@ -296,11 +336,11 @@ class Prefab:
 class Instance:
     """A prefab instance. Its Transform in the scene is a stripped stand-in."""
 
-    def __init__(self, name, prefab, at, parent=None, father=None, scale=None, path=None):
+    def __init__(self, name, prefab, at, parent=None, father=None, scale=None, path=None, angle=0.0):
         self.name, self.prefab, self.world, self.parent = name, prefab, at, parent
         self.path = path or (f"{parent.path}/{name}" if parent else name)
         self.external_father = father
-        self.scale = scale
+        self.scale, self.angle = scale, angle
         self.mods = []
         if parent is not None:
             parent.children.append(self)
@@ -316,17 +356,18 @@ class Instance:
         p = self.prefab
         father = self.parent.tr if self.parent else (self.external_father or 0)
         px, py = self.parent.world if self.parent else (0.0, 0.0)
+        half = math.radians(self.angle) / 2
         mods = [(p.go, "m_Name", self.name, 0),
                 (p.tr, "m_LocalPosition.x", num(self.world[0] - px), 0),
                 (p.tr, "m_LocalPosition.y", num(self.world[1] - py), 0),
                 (p.tr, "m_LocalPosition.z", "0", 0),
-                (p.tr, "m_LocalRotation.w", "1", 0),
+                (p.tr, "m_LocalRotation.w", num(math.cos(half)), 0),
                 (p.tr, "m_LocalRotation.x", "0", 0),
                 (p.tr, "m_LocalRotation.y", "0", 0),
-                (p.tr, "m_LocalRotation.z", "0", 0),
+                (p.tr, "m_LocalRotation.z", num(math.sin(half)), 0),
                 (p.tr, "m_LocalEulerAnglesHint.x", "0", 0),
                 (p.tr, "m_LocalEulerAnglesHint.y", "0", 0),
-                (p.tr, "m_LocalEulerAnglesHint.z", "0", 0)]
+                (p.tr, "m_LocalEulerAnglesHint.z", num(self.angle), 0)]
         if self.scale:
             mods += [(p.tr, "m_LocalScale.x", num(self.scale[0]), 0),
                      (p.tr, "m_LocalScale.y", num(self.scale[1]), 0)]
@@ -452,6 +493,8 @@ def build_kitchen():
     cherry = Prefab("Assets/Prefabs/World/Cherry.prefab", 6200000000000000001, 6200000000000000002)
     checkpoint = Prefab("Assets/Prefabs/World/Checkpoint.prefab", 6300000000000000001,
                         6300000000000000002, script=6300000000000000004)
+    light_shaft = Prefab("Assets/Prefabs/World/LightShaft.prefab", 6500000000000000001,
+                         6500000000000000002, renderer=6500000000000000003)
     enemy_prefabs = {
         "Bettle": Prefab("Assets/Prefabs/Enemies/Bettle.prefab", 5011000000000000201,
                          5011000000000000202, ai=5011000000000000208),
@@ -472,18 +515,10 @@ def build_kitchen():
     quest = Node("Quest", kitchen)
 
     # Back wall. No colliders: it is all behind the playfield.
-    cb, win = layout.CAMERA_BOUNDS, layout.WINDOW
+    cb = layout.CAMERA_BOUNDS
     box_node("Wall", backdrop, cb["x0"], cb["x1"], cb["y0"], cb["y1"], colour("#ECDCC0"), ORDER["wall"])
     box_node("Backsplash", backdrop, -3.0, 72.0, 0.0, 2.6, colour("#F4EAD6"), ORDER["splash"])
     box_node("UpperCabinets", backdrop, -3.0, 46.0, CABINET_BOTTOM, cb["y1"], colour("#8EA88A"), ORDER["cabinets"])
-    box_node("WindowFrame", backdrop, win["x0"] - 0.2, win["x1"] + 0.2, layout.solid("Sill")[4],
-             win["y1"] + 0.2, colour("#C28452"), ORDER["frame"])
-    box_node("WindowGlass", backdrop, win["x0"], win["x1"], win["y0"], win["y1"], colour("#F2C48D"), ORDER["glass"])
-    mid_x, mid_y = (win["x0"] + win["x1"]) / 2, (win["y0"] + win["y1"]) / 2
-    box_node("WindowMullion_V", backdrop, mid_x - 0.08, mid_x + 0.08, win["y0"], win["y1"],
-             colour("#C28452"), ORDER["fixtures"])
-    box_node("WindowMullion_H", backdrop, win["x0"], win["x1"], mid_y - 0.08, mid_y + 0.08,
-             colour("#C28452"), ORDER["fixtures"])
     drip = next(h for h in layout.HAZARDS if h["name"] == "Drip")
     box_node("Tap_Riser", backdrop, 39.95, 40.2, 0.0, drip["y1"] + 0.22, colour("#A9B1B8"), ORDER["fixtures"])
     box_node("Tap_Spout", backdrop, 39.95, drip["x1"] + 0.2, drip["y1"], drip["y1"] + 0.22,
@@ -495,6 +530,8 @@ def build_kitchen():
     # Every solid: on the Ground layer, which is also the wall layer
     sponge = steam = None
     for name, x0, x1, y0, y1, kind in layout.SOLIDS:
+        if name == "Latch":
+            continue    # built with the window, in build_quest
         tint = colour(COLOURS[name])
         if kind == "structure":
             node = box_node(name, room, x0, x1, y0, y1, tint, ORDER["room"], layer=6, solid=True)
@@ -582,8 +619,7 @@ def build_kitchen():
         seed.override("renderer", "m_Color.b", "0.45")
         seed.override("pickup", "counter", "", seeds)
 
-    pot_x, pot_y = layout.FLOWERPOT
-    box_node("Flowerpot", quest, pot_x - 0.4, pot_x + 0.4, pot_y, pot_y + 0.5, colour("#B5653A"), ORDER["props"])
+    extras = build_quest(quest, seeds, light_shaft)
 
     for i, (_, x, y) in enumerate(layout.CHECKPOINTS, 1):
         cp = Instance(f"Checkpoint_{i}", checkpoint, (x, y + STAND), checkpoints)
@@ -607,7 +643,180 @@ def build_kitchen():
         enemy.override("ai", "'patrolPoints.Array.data[1]'", "", b.tr)
         under_enemies += [a, b, enemy]
 
-    return kitchen, under_enemies
+    return kitchen, under_enemies, extras
+
+
+# --- The way out ----------------------------------------------------------------------------
+SASH_OPEN = 0.22        # an open sash's width, seen from inside, as a fraction of its shut width
+WINDOW_WOOD, SHUT_GLASS = "#C28452", "#F2C48D"
+
+
+def player_sprite():
+    """The Pepper's SpriteRenderer as the scene sees it: a stripped stand-in for the one in
+    the prefab, so the exit can fade it."""
+    prefab = Prefab(PLAYER_PREFAB, PLAYER_SPRITE, PLAYER_ROOT_TRANSFORM)
+    f = fid("Player/SpriteRenderer", STRIPPED)
+    return f, (f"--- !u!212 &{f} stripped\nSpriteRenderer:\n"
+               f"  m_CorrespondingSourceObject: {{fileID: {PLAYER_SPRITE}, guid: {prefab.guid}, type: 3}}\n"
+               f"  m_PrefabInstance: {{fileID: {PLAYER_INSTANCE}}}\n  m_PrefabAsset: {{fileID: 0}}\n")
+
+
+def build_window(quest, light_shaft):
+    """The window: shut, open, the swing between, the light and the leaves it lets in."""
+    win = layout.WINDOW
+    x0, x1, y0, y1 = win["x0"], win["x1"], win["y0"], win["y1"]
+    mid_x, mid_y = (x0 + x1) / 2, (y0 + y1) / 2
+    sill_top = layout.solid("Sill")[4]
+
+    window = Node("Window", quest, (mid_x, mid_y))
+    box_node("Frame", window, x0 - 0.2, x1 + 0.2, sill_top, y1 + 0.2, colour(WINDOW_WOOD), ORDER["frame"])
+
+    shut = Node("Shut", window, (mid_x, mid_y))
+    box_node("Glass", shut, x0, x1, y0, y1, colour(SHUT_GLASS), ORDER["glass"])
+    box_node("Mullion_V", shut, mid_x - 0.08, mid_x + 0.08, y0, y1, colour(WINDOW_WOOD), ORDER["fixtures"])
+    box_node("Mullion_H", shut, x0, x1, mid_y - 0.08, mid_y + 0.08, colour(WINDOW_WOOD), ORDER["fixtures"])
+
+    opened = Node("Open", window, (mid_x, mid_y), active=False)
+    box_node("EveningSky", opened, x0, x1, y0, y1, colour("#F4A97A"), ORDER["garden"])
+    box_node("Garden", opened, x0, x1, y0, y0 + 1.1, colour("#7FA36B"), ORDER["hills"])
+
+    # Each sash hangs on a hinge at its outer edge. The hinge's x scale is the open look; the
+    # sash is placed as if the hinge were unscaled, and the scale squeezes it into place.
+    half = (x1 - x0) / 2
+    sashes = []
+    for side, hinge_x, sign in (("L", x0, 1), ("R", x1, -1)):
+        hinge = Node(f"Hinge_{side}", opened, (hinge_x, mid_y), scale=(sign * SASH_OPEN, 1))
+        box_node("Sash", hinge, hinge_x, hinge_x + half, y0, y1, colour("#E2B583"), ORDER["sash"])
+        sashes.append(hinge.tr)
+
+    # The evening light, slanting in from the top of the window toward the room
+    light = Instance("EveningLight", light_shaft, (mid_x + 0.6, y1 - 0.1), opened,
+                     scale=(2.2, 1.35), angle=-28)
+    light.override("renderer", "m_Color.r", "1")
+    light.override("renderer", "m_Color.g", "0.74")
+    light.override("renderer", "m_Color.b", "0.48")
+    light.override("renderer", "m_Color.a", "0.3")
+
+    # Leaves blowing in. The field wraps at its edges: a leaf that leaves on the left comes
+    # back at the window, as the next one blowing in.
+    centre = (x1 - 4.0, mid_y - 0.2)
+    leaves = Node("Leaves", opened, centre)
+    motes = [Node(f"Leaf_{i}", leaves, centre).sprite((0.48, 0.48), colour("#FFFFFF"), ORDER["props"], sliced=False)
+             for i in range(1, 9)]
+    leaves.script("Assets/Scripts/World/AmbientDrifters.cs", "AmbientDrifters", [
+        ("motes", ref_list(motes)), ("variants", "[]"), ("followTarget", ref(0)),
+        ("area", vec2(8.0, y1 - y0)),
+        ("tints", "\n" + "\n".join(f"  - {colour(c)}" for c in ("#8DB255", "#C9A23A", "#D2733A"))),
+        ("scaleRange", vec2(0.18, 0.32)), ("alphaRange", vec2(0.6, 0.95)), ("twinkleSpeed", 0.15),
+        ("driftX", vec2(-0.75, -0.35)), ("driftY", vec2(-0.25, 0.05)),
+        ("swayAmplitude", 0.25), ("swaySpeed", 0.9), ("sizeDrivesSpeed", 0.5)])
+
+    return window, shut, opened, sashes
+
+
+def build_quest(quest, seeds, light_shaft):
+    """The latch, the window it opens, the flowerpot, the way out, and the camera reveal
+    that first shows the window. Returns the extra documents the build has to write."""
+    sprite_ref, sprite_doc = player_sprite()
+    window, shut, opened, sashes = build_window(quest, light_shaft)
+    sill_top = layout.solid("Sill")[4]
+
+    # The way out: live once the window is open
+    ez = layout.EXIT_ZONE
+    exit_node = Node("Exit", window, ((ez["x0"] + ez["x1"]) / 2, (ez["y0"] + ez["y1"]) / 2), active=False)
+    exit_trigger = exit_node.box((ez["x1"] - ez["x0"], ez["y1"] - ez["y0"]), trigger=True)
+    stand = Node("StandSpot", exit_node, (layout.EXIT_STAND_X, sill_top + FEET))
+    hop_x, hop_y = layout.EXIT_HOP_TO
+    hop = Node("HopTarget", exit_node, (hop_x, hop_y + FEET))
+
+    gate = window.script("Assets/Scripts/World/WindowGate.cs", "WindowGate", [
+        ("hideWhenOpen", ref_list([shut.go])), ("showWhenOpen", ref_list([opened.go, exit_node.go])),
+        ("sashes", ref_list(sashes)), ("swingTime", 0.7), ("onOpened", unity_event())])
+
+    # The latch: knocked flat by a landing, and the window opens
+    _, x0, x1, y0, y1, _ = layout.solid("Latch")
+    cx, hinge_y = (x0 + x1) / 2, y0 + 0.1
+    latch = Node("Latch", quest, (cx, (y0 + y1) / 2), layer=6)
+    body = latch.box((x1 - x0, y1 - y0))
+    box_node("Base", latch, x0 - 0.05, x1 + 0.05, y0, hinge_y, colour("#5A463C"), ORDER["props"])
+    up = Node("Up", latch, (cx, (hinge_y + y1) / 2))
+    box_node("Stick", up, cx - 0.09, cx + 0.09, hinge_y, y1 - 0.15, colour(COLOURS["Latch"]), ORDER["props"])
+    box_node("Knob", up, x0, x1, y1 - 0.15, y1, colour(COLOURS["Latch"]), ORDER["props"])
+    # Lying flat to the right of its hinge; the lever swings it down from upright
+    down = Node("Down", latch, (cx, hinge_y), active=False)
+    stick = y1 - 0.15 - hinge_y
+    box_node("Stick", down, cx, cx + stick, hinge_y - 0.09, hinge_y + 0.09, colour(COLOURS["Latch"]), ORDER["props"])
+    box_node("Knob", down, cx + stick, cx + stick + 0.15, hinge_y - 0.15, hinge_y + 0.15,
+             colour(COLOURS["Latch"]), ORDER["props"])
+    latch.script("Assets/Scripts/World/LatchLever.cs", "LatchLever", [
+        ("player", ref(PLAYER_CONTROLLER)), ("body", ref(body)), ("upLook", ref(up.go)),
+        ("downLook", ref(down.tr)), ("fallTime", 0.14), ("fallFrom", 90),
+        ("onPulled", unity_event([(gate, "WindowGate, Assembly-CSharp", "Open")]))])
+
+    # The flowerpot, and the sprout that comes up in it when the seeds are planted. The
+    # sprout grows from its pivot, down in the soil, and draws behind the pot.
+    pot_x, pot_y = layout.FLOWERPOT
+    pot = box_node("Flowerpot", quest, pot_x - 0.4, pot_x + 0.4, pot_y, pot_y + 0.5, colour("#B5653A"), ORDER["props"])
+    sprout = Node("Sprout", pot, (pot_x, pot_y + 0.4), active=False)
+    box_node("Stem", sprout, pot_x - 0.05, pot_x + 0.05, pot_y + 0.35, pot_y + 0.9, colour("#6FA544"), ORDER["room"])
+    box_node("Leaf_L", sprout, pot_x - 0.3, pot_x, pot_y + 0.72, pot_y + 0.86, colour("#8CC152"), ORDER["room"])
+    box_node("Leaf_R", sprout, pot_x, pot_x + 0.28, pot_y + 0.8, pot_y + 0.94, colour("#8CC152"), ORDER["room"])
+
+    exit_node.script("Assets/Scripts/World/LevelExit.cs", "LevelExit", [
+        ("player", ref(PLAYER_CONTROLLER)), ("combat", ref(PLAYER_COMBAT)), ("parry", ref(PLAYER_PARRY)),
+        ("playerHealth", ref(PLAYER_HEALTH)), ("playerBody", ref(PLAYER_BODY)), ("playerSprite", ref(sprite_ref)),
+        ("trigger", ref(exit_trigger)), ("standSpot", ref(stand.tr)), ("walkSpeed", 2.4),
+        ("hopTarget", ref(hop.tr)), ("hopHeight", 0.8), ("hopTime", 0.5),
+        ("outTime", 0.7), ("outRise", 0.35), ("outScale", 0.35),
+        ("seeds", ref(seeds)), ("seedsNeeded", len(layout.SEEDS)), ("sprout", ref(sprout.tr)),
+        ("plantDelay", 0.4), ("growTime", 0.45), ("admireTime", 1.1),
+        ("fade", ref(0)), ("fadeDelay", 0.4), ("fadeTime", 1.2), ("endCard", ref(0)),
+        ("onExitStarted", unity_event()), ("onSprouted", unity_event()), ("onFinished", unity_event())])
+
+    build_reveal(quest)
+    return [sprite_doc]
+
+
+def build_reveal(quest):
+    """On the shelf past CP3 the view slides right to the window: a second Cinemachine
+    camera, off until the Pepper stands in the zone. It follows the Pepper from further
+    back with the Pepper near the left edge; the confiner keeps the view in the room."""
+    rz = layout.REVEAL_ZONE
+    reveal = Node("CameraReveal", quest, ((rz["x0"] + rz["x1"]) / 2, (rz["y0"] + rz["y1"]) / 2))
+    trigger = reveal.box((rz["x1"] - rz["x0"], rz["y1"] - rz["y0"]), trigger=True)
+
+    win = layout.WINDOW
+    camera = Node("RevealCamera", reveal, (win["x0"] - 2.8, (win["y0"] + win["y1"]) / 2))
+    cm = camera.script(None, "Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera", [
+        ("Priority", "\n    Enabled: 1\n    m_Value: 10"), ("OutputChannel", 1), ("StandbyUpdate", 2),
+        ("m_StreamingVersion", 20241001), ("m_LegacyPriority", 0),
+        ("Target", f"\n    TrackingTarget: {ref(PLAYER_ROOT)}\n    LookAtTarget: {{fileID: 0}}\n"
+                   "    CustomLookAtTarget: 0"),
+        ("Lens", "\n    FieldOfView: 34\n"
+                 f"    OrthographicSize: {num(layout.REVEAL_CAMERA['ortho_size'])}\n"
+                 "    NearClipPlane: 0.3\n    FarClipPlane: 1000\n    Dutch: 0\n    ModeOverride: 0\n"
+                 "    PhysicalProperties:\n      GateFit: 2\n      SensorSize: {x: 21.946, y: 16.002}\n"
+                 "      LensShift: {x: 0, y: 0}\n      FocusDistance: 10\n      Iso: 200\n"
+                 "      ShutterSpeed: 0.005\n      Aperture: 16\n      BladeCount: 5\n"
+                 "      Curvature: {x: 2, y: 11}\n      BarrelClipping: 0.25\n      Anamorphism: 0"),
+        ("BlendHint", 0)], slot=7, enabled=False, guid=CM_CAMERA)
+    camera.script(None, "Unity.Cinemachine::Unity.Cinemachine.CinemachinePositionComposer", [
+        ("CameraDistance", 10), ("DeadZoneDepth", 0),
+        ("Composition", f"\n    ScreenPosition: {vec2(layout.REVEAL_CAMERA['screen_x'], 0)}\n"
+                        "    DeadZone:\n      Enabled: 0\n      Size: {x: 0.2, y: 0.2}\n"
+                        "    HardLimits:\n      Enabled: 0\n      Size: {x: 0.8, y: 0.8}\n"
+                        "      Offset: {x: 0, y: 0}"),
+        ("CenterOnActivate", 1), ("TargetOffset", "{x: 0, y: 0, z: 0}"), ("Damping", "{x: 0.6, y: 0.6, z: 0}"),
+        ("Lookahead", "\n    Enabled: 0\n    Time: 0\n    Smoothing: 0\n    IgnoreY: 0")],
+        slot=8, guid=CM_POSITION_COMPOSER)
+    camera.script(None, "Unity.Cinemachine::Unity.Cinemachine.CinemachineConfiner2D", [
+        ("BoundingShape2D", ref(CAMERA_BOUNDS_POLYGON)), ("Damping", 0.5), ("SlowingDistance", 0.8),
+        ("OversizeWindow", "\n    Enabled: 0\n    MaxWindowSize: 0\n    Padding: 0"),
+        ("m_LegacyMaxWindowSize", -2)], slot=9, guid=CM_CONFINER_2D)
+
+    reveal.script("Assets/Scripts/Camera/CameraRevealZone.cs", "CameraRevealZone", [
+        ("player", ref(PLAYER_CONTROLLER)), ("trigger", ref(trigger)), ("revealCamera", ref(cm)),
+        ("settleTime", 0.25)])
 
 
 # --- Reading and patching the scene -------------------------------------------------------
@@ -694,10 +903,11 @@ def build():
     roots_doc = docs.pop()
     assert doc_id(roots_doc) == SCENE_ROOTS, "SceneRoots is expected to be the last document"
 
-    kitchen, under_enemies = build_kitchen()
+    kitchen, under_enemies, extras = build_kitchen()
     generated = kitchen.emit()
     for n in under_enemies:
         generated += n.emit()
+    generated += extras
 
     docs = patch(docs, under_enemies)
     present = {doc_id(d) for d in docs + generated}

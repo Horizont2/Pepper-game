@@ -726,6 +726,16 @@ public class PepperController : MonoBehaviour
         else if (horizontalInput < 0f && isFacingRight) Flip();
     }
 
+    /// <summary>
+    /// Turn to face a point, for scripted moments with the controls off - the level exit.
+    /// Nothing changes when it is straight above or below.
+    /// </summary>
+    public void FaceTowards(float worldX)
+    {
+        float side = worldX - transform.position.x;
+        if ((side > 0f && !isFacingRight) || (side < 0f && isFacingRight)) Flip();
+    }
+
     private void Flip()
     {
         isFacingRight = !isFacingRight;

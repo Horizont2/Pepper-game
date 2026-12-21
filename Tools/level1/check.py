@@ -224,6 +224,33 @@ def hazard_timing():
     return rows
 
 
+def reveal_framing():
+    """The camera reveal on the shelf, worked out on paper: from anywhere in the zone the
+    view has to show the latch and most of the window, keep the Pepper clear of the edge,
+    and fit in the room top to bottom, or the confiner squeezes the framing."""
+    cam, zone, win = layout.REVEAL_CAMERA, layout.REVEAL_ZONE, layout.WINDOW
+    latch = layout.solid("Latch")
+    tall = cam["ortho_size"] * 2
+    wide = tall * cam["aspect"]
+    rows = []
+    worst_window, worst_margin, latch_in = 1.0, 99.0, True
+    for x in (zone["x0"], zone["x1"]):
+        centre = x - cam["screen_x"] * wide
+        left, right = centre - wide / 2, centre + wide / 2
+        shown = (min(right, win["x1"]) - max(left, win["x0"])) / (win["x1"] - win["x0"])
+        worst_window = min(worst_window, shown)
+        worst_margin = min(worst_margin, x - left)
+        latch_in = latch_in and left <= latch[1] and latch[2] <= right
+    rows.append(("Reveal from the shelf shows the latch", True, latch_in, f"view {wide:.1f} x {tall:.1f}"))
+    rows.append(("Reveal shows at least half the window", True, worst_window >= 0.5,
+                 f"{worst_window * 100:.0f}% at worst"))
+    rows.append(("Reveal keeps the Pepper off the edge", True, worst_margin >= 1.0,
+                 f"{worst_margin:.2f} units at worst"))
+    room = layout.CAMERA_BOUNDS["y1"] - layout.CAMERA_BOUNDS["y0"]
+    rows.append(("Reveal fits the room's height", True, tall <= room, f"{tall:.1f} of {room:.1f}"))
+    return rows
+
+
 def longest_safe_stretch(phases):
     """The longest run of harmless time, going round the cycle."""
     best = run_ = 0.0
@@ -275,7 +302,7 @@ def main():
         traces[label] = trace
         if required and not ok:
             failures += 1
-    for row in hazard_timing():
+    for row in hazard_timing() + reveal_framing():
         rows.append(row)
         if row[1] and not row[2]:
             failures += 1

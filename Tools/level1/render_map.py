@@ -206,6 +206,13 @@ def draw_row(draw, img, row, traces):
             draw.ellipse([p[0] - 7, p[1] - 9, p[0] + 7, p[1] + 9], fill=SEED, outline=(60, 90, 40), width=2)
             draw.text((p[0] + 9, p[1] - 22), name.replace("_", " "), font=font(12, True), fill=(60, 90, 40))
 
+    # the camera reveal on the wall shelf
+    rz = layout.REVEAL_ZONE
+    if row.visible(rz["x0"], rz["x1"]):
+        draw.rectangle(row.rect(rz["x0"], rz["x1"], rz["y0"], rz["y1"]), outline=(70, 110, 200), width=2)
+        p = row.px(rz["x0"] + 0.45, rz["y1"])   # clear of the CP3 flag's label
+        draw.text((p[0] + 2, p[1] - 17), "REVEAL", font=font(12, True), fill=(50, 85, 170))
+
     # exit and flowerpot
     ez = layout.EXIT_ZONE
     if row.visible(ez["x0"], ez["x1"]):
