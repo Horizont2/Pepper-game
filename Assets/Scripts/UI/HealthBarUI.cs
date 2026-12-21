@@ -8,14 +8,19 @@ using UnityEngine.UI;
 /// Two fills rather than one: the front fill snaps toward the new value quickly, while the
 /// delayed fill behind it waits a beat and then drains. That trailing red is what makes a
 /// hit read as "that took a chunk" instead of the bar simply being shorter than before.
+///
+/// A fill can be a Filled image, which fills, or a Sliced one with rounded ends, which
+/// keeps its ends by getting narrower instead: its right anchor moves in from the bar's
+/// right edge. A sliced fill stretches across its bar (anchors 0 to 1, no offsets).
 /// </summary>
 public class HealthBarUI : MonoBehaviour
 {
     [Header("References")]
     [Tooltip("Left empty for a boss bar, which is given its target when the fight starts.")]
     [SerializeField] private HealthComponent target;
+    [Tooltip("Filled: its Fill Amount moves. Sliced: it narrows from the right.")]
     [SerializeField] private Image fill;
-    [Tooltip("Optional trailing fill behind the main one. Drives the chip-damage effect.")]
+    [Tooltip("Optional trailing fill behind the main one. Drives the chip-damage effect. Filled or sliced, as the fill.")]
     [SerializeField] private Image delayedFill;
     [Tooltip("Optional. Shown and hidden with the target - used by the boss bar.")]
     [SerializeField] private GameObject root;
@@ -31,6 +36,19 @@ public class HealthBarUI : MonoBehaviour
     private float targetFraction = 1f;
     private float trailHoldUntil;
     private bool hasStarted;
+
+    // What each fill shows now, and, for a sliced fill, where its right anchor sits at
+    // empty and at full. Read in Awake, before anything has moved it.
+    private float shownFill = 1f;
+    private float shownDelayed = 1f;
+    private Vector2 fillSpan;
+    private Vector2 delayedSpan;
+
+    private void Awake()
+    {
+        fillSpan = SpanOf(fill);
+        delayedSpan = SpanOf(delayedFill);
+    }
 
     private void OnEnable()
     {
@@ -90,8 +108,9 @@ public class HealthBarUI : MonoBehaviour
 
         targetFraction = target != null ? target.HealthFraction : 1f;
 
-        if (fill != null) fill.fillAmount = targetFraction;
-        if (delayedFill != null) delayedFill.fillAmount = targetFraction;
+        shownFill = shownDelayed = targetFraction;
+        Show(fill, shownFill, fillSpan);
+        Show(delayedFill, shownDelayed, delayedSpan);
     }
 
     private void HandleHealthChanged(int current, int max)
@@ -112,14 +131,44 @@ public class HealthBarUI : MonoBehaviour
         // which is exactly when the player is looking at it.
         float dt = Time.unscaledDeltaTime;
 
-        if (fill != null)
+        shownFill = Mathf.MoveTowards(shownFill, targetFraction, fillSpeed * dt);
+        Show(fill, shownFill, fillSpan);
+
+        if (Time.unscaledTime >= trailHoldUntil)
         {
-            fill.fillAmount = Mathf.MoveTowards(fill.fillAmount, targetFraction, fillSpeed * dt);
+            shownDelayed = Mathf.MoveTowards(shownDelayed, targetFraction, delayedFillSpeed * dt);
+            Show(delayedFill, shownDelayed, delayedSpan);
+        }
+    }
+
+    /// <summary>Where a sliced fill's right anchor sits when empty (x) and when full (y).</summary>
+    private Vector2 SpanOf(Image image)
+    {
+        if (image == null || image.type == Image.Type.Filled) return Vector2.zero;
+
+        RectTransform rect = image.rectTransform;
+        if (rect.anchorMax.x - rect.anchorMin.x < 0.0001f)
+            Debug.LogWarning($"[HealthBarUI] '{image.name}' is not Filled and does not stretch across its bar " +
+                             "(anchors 0 to 1), so it cannot show health. Set its Image Type to Filled, or stretch it.", this);
+        return new Vector2(rect.anchorMin.x, rect.anchorMax.x);
+    }
+
+    private static void Show(Image image, float fraction, Vector2 span)
+    {
+        if (image == null) return;
+
+        if (image.type == Image.Type.Filled)
+        {
+            image.fillAmount = fraction;
+            return;
         }
 
-        if (delayedFill != null && Time.unscaledTime >= trailHoldUntil)
-        {
-            delayedFill.fillAmount = Mathf.MoveTowards(delayedFill.fillAmount, targetFraction, delayedFillSpeed * dt);
-        }
+        // Only when it moved: every change to an anchor rebuilds the layout
+        RectTransform rect = image.rectTransform;
+        Vector2 max = rect.anchorMax;
+        float x = Mathf.Lerp(span.x, span.y, fraction);
+        if (Mathf.Approximately(max.x, x)) return;
+        max.x = x;
+        rect.anchorMax = max;
     }
 }
