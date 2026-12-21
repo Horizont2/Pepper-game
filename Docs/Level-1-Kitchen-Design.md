@@ -55,12 +55,15 @@ The mock above is the agreed direction: flat cartoon shapes, soft outlines, a wa
 
 **Depth layers**, back to front:
 
-1. **Back wall:** subway tiles and upper cabinets. It scrolls slightly slower than the counter
-   (`ParallaxLayer` factor ≈ 0.1) so the counter reads as standing in front of it.
-2. **Wall-mounted things:** rails with utensils, a calendar, a clock. Factor ≈ 0.05.
+1. **Back wall:** subway tiles and upper cabinets, with a soft shadow under the cabinets.
+2. **Wall-mounted things:** the utensil rail, a calendar, the clock face, shelf brackets, the tap,
+   the towel rail, the window.
 3. **The playfield:** counters, props, hazards. These are real colliders.
-4. **Optional foreground:** a blurred jar or a leaf passing in front. This needs `ParallaxLayer`
-   to allow a negative factor (its range is 0–1 today).
+4. **Optional foreground:** a blurred jar or a leaf passing in front, on a `ParallaxLayer` with a
+   negative factor.
+
+The back wall stays put rather than scrolling slower than the counter: the window, the tap and the
+towel rail are fixed to it, and a drifting wall would slide them away from the props they belong to.
 
 **Light:** warm downlights under the cabinets all along the counter (reusing the `LightShaft`
 prefab), and one big shaft of evening light through the window in S5 once it opens.
@@ -269,7 +272,7 @@ nothing looked up or spawned at runtime, no UI built in code.
 | `Launcher` ✅ | Throws the Pepper up, either on a timer (steam) or on every landing (sponge). | Uses the new `PepperController.Launch(Vector2 velocity)`, which suppresses the early-release jump cut until the top of the arc, as the model assumes. |
 | `KillZone` + `HazardMarker` ✅ | Water: −20 HP, then back to the last marker touched. | The markers are wired into the kill zone in the Inspector. Uses the new `PepperController.PlaceAt(Vector2)`. |
 | `LatchLever` ✅ | Knocked flat by a landing on top, once: the upright collider switches off, the down pose swings flat from its hinge, and its `onPulled` UnityEvent fires. | Two poses and a sound. In the scene `onPulled` calls `WindowGate.Open`, wired in the Inspector. |
-| `WindowGate` ✅ | Hides the shut glass, shows the open window (garden, sashes, evening light, leaves) and the exit zone, and swings the sashes open from full width to their open look. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
+| `WindowGate` ✅ | Hides the shut sashes, shows the open ones (with the evening light and the leaves) and the exit zone, and swings the sashes from full width, where they look the same as shut, to their open look. The garden is behind the glass all along. | Each sash pivots on its hinge. `onOpened` is there for the creak and the birdsong. |
 | `LevelExit` ✅ | Once the Pepper stands in the zone: controls off and damage absorbed, the planting beat if the seeds are all there, a hop onto the window's bottom rail, then out into the garden (it rises, shrinks and fades). Then the fade and the end card. | The fade (a `CanvasGroup`) and the end card are left empty until the Figma UI has them: the sequence plays without them and ends on the open window. Events for the music: `onExitStarted`, `onSprouted`, `onFinished`. |
 | Seed counter + sprout ✅ | `Kitchen/Quest/SeedCounter` counts the seeds. On exit, at 3 the Pepper walks to the pot and a sprout pops up (a scale pop for now; with an animation, set Grow Time to 0). | |
 | `CameraRevealZone` ✅ | Switches a second Cinemachine camera on while the Pepper stands in a trigger, after a quarter second, so running through does not swing the view. | The reveal camera follows from further back (orthographic size 3.6 against 2) with the Pepper near the left edge, inside the same confiner. |
@@ -277,15 +280,20 @@ nothing looked up or spawned at runtime, no UI built in code.
 
 ### Building the scene
 
-The grey kitchen is in `Assets/Scenes/Lvl1.unity`, built by
+The kitchen is in `Assets/Scenes/Lvl1.unity`. Its art is drawn by one script and the scene is
+built by another:
+
+```bash
+python3 Tools/level1/draw_art.py
+```
 
 ```bash
 python3 Tools/level1/build_scene.py
 ```
 
-It writes everything from `layout.py`: the room and the props as greybox boxes in the kitchen
-palette on the Ground layer, the back wall, the sink (water, sponge, markers), the steam pot, the
-timed hazards with a greybox visual per phase, the pickups (seeds count into their own
+The build writes everything from `layout.py`: the room and the props on the Ground layer, each
+showing its picture from `Assets/Art/Kitchen`, the back wall and what hangs on it, the sink (water,
+sponge, markers), the steam pot, the timed hazards with a picture per phase, the pickups (seeds count into their own
 `Kitchen/Quest/SeedCounter`), the checkpoints and the three enemies with their patrol points. Under
 `Kitchen/Quest` it builds the way out: the window (shut, and open with the garden, the sashes, the
 evening light and the leaves), the latch wired to it, the flowerpot with its sprout, the exit with
@@ -301,27 +309,38 @@ left alone. A run on an unchanged layout leaves the scene file unchanged.
 
 The old blockout course is kept in `Assets/Scenes/Sandbox.unity` for testing mechanics.
 
-### Art list
+### Art
 
-All new art is compressed on import from day one. Today 106 of the 108 textures the level uses are
-uncompressed (about 55 MB, most of it the six full-screen parallax layers), and that is fixed in
-the same pass as the background art.
+![The kitchen with its art](img/level1-art.png)
 
-- **Room:** counter top strip and counter front (tileable, drawers and doors), stove front and top
-  with burner rings, sink basin, fridge side, right wall, window frame closed and open, sill.
-- **Back wall:** a tileable subway-tile wall, an upper-cabinet band with downlights, wall-mounted
-  extras (utensil rail, calendar, the clock).
-- **Props with colliders:** cutting board, three jars, salt shaker, sugar bowl, pot, steam pot
-  (lid rattle and burst frames), spice rack, sponge (squash), upturned bowl, plate stack, soap dish,
-  tap with drip (swell, fall, splash), tea towel on a rail, oil bottle, wall shelf, wall clock,
-  latch lever (two states), flowerpot (with sprout animation).
-- **Hazard animation:** knife (raised, wobble, chop, stuck), burner flame (off, sputter, burning
-  loop).
-- **Pickups:** a seed sprite (gems and cherries exist).
-- **Enemies (stretch):** cockroach, mouse and rat, each with idle, walk, attack, hurt and death.
+`Tools/level1/draw_art.py` draws the kitchen's 56 pictures into `Assets/Art/Kitchen` (`Room`,
+`Wall`, `Decor`, `Window`, `Props`, `Hazards`) in the look of the style mock: flat shapes, the ink
+outline, a lit top edge, the palette above. Each prop is drawn at the size of its box in
+`layout.py`; counters, the stove, the tiles, the cabinets, the steel and the water are tiles that
+repeat. A run writes the same files every time, so a re-run with no drawing changed changes nothing.
 
-**Resolution:** props at 256 px per unit, the back wall at 128 px per unit (it sits behind and can
-be softer).
+| Group | Pictures | ✅ |
+|---|---|---|
+| Room | counter front and top, stove front (one of three ovens) and top, steel for the sink, the fridge's enamel side (the right wall mirrors it), the sill | ✅ |
+| Back wall | subway tiles, upper cabinets, the shadow under them, the flat back wall | ✅ |
+| On the wall | utensil rail, calendar, clock face, shelf brackets, towel rail, tap | ✅ |
+| Window | the garden at sunset, the frame, a sash (the pair shut, squeezed open), a leaf | ✅ |
+| Props | cutting board with chopped pepper, three jars, salt shaker, sugar bowl, pot, steam pot with the lid rattle and the steam, spice rack, sponge, upturned pot with a bowl, plate stack, soap dish, tea towel, oil tin, wall shelf, clock ledge, latch (up, down, base), flowerpot, sprout | ✅ |
+| Hazards | knife blade and handle, burner ring, sputter, flame, drop, falling drip, splash, water | ✅ |
+| Seeds | stay recoloured gems: the gem's Animator sets its sprite every frame, so a seed picture needs its own small prefab | |
+| Enemies (stretch) | cockroach, mouse and rat, each with idle, walk, attack, hurt and death | |
+
+The hazards change look by switching one picture for another per phase; frame-by-frame animation
+can come later through the `animationState` each phase already has.
+
+**Resolution and memory:** props at 256 px per unit, the room and the back wall at 128 px per unit
+(they sit behind and can be softer). Every texture is compressed on import (BC7 on PC, sizes are
+multiples of four): the kitchen's art is about 4 MB in memory. The forest parallax layers, the
+biggest textures in the scene, are compressed too.
+
+**To repaint a picture by hand:** draw over the PNG at the same size, and delete its function from
+`draw_art.py`, or the next run draws over the new picture. The scene keeps pointing at the file,
+since its guid lives in the `.meta`.
 
 ### Audio hooks (for Damian)
 
@@ -378,8 +397,9 @@ width on top, so the flames became 0.5 wide and the dash's i-frames got a 0.1 s 
 | 21 Dec ✅ | Latch, window, exit sequence, seeds and sprout, camera reveal. The fade and the end card wait for the Figma UI. |
 | 21–22 Dec | Team review of this document. Playtest the reworked wall jump. |
 | 22–24 Dec | The route played end to end in the editor, the ending included. |
-| 24–28 Dec | Background and prop art, texture compression. |
-| 28–31 Dec | Freed up by the ending landing early: whatever slipped from the art, and the Figma fade and end card hooked into `LevelExit`. |
+| 21 Dec ✅ | The kitchen's art, drawn from code, and texture compression. |
+| 24–28 Dec | Freed up by the art landing early: Gabi and Maryś go over the pictures and repaint any they want, a seed prefab with its own picture. |
+| 28–31 Dec | The Figma fade and end card hooked into `LevelExit`. |
 | 1–3 Jan | Enemy placement and tuning. Kitchen-pest re-skins if there is time. |
 | 3–5 Jan | Audio hook-up, polish, a profiling pass. |
 | 5–7 Jan | Buffer, bug fixing, the demo build. |

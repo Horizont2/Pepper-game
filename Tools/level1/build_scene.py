@@ -15,6 +15,9 @@ It also moves a few scene objects it does not own: the Player and PlayerSpawn, t
 bounds, the flies and light shafts under Ambience. The forest parallax is switched off,
 since the kitchen's back wall stands where it was.
 
+Every sprite is one of draw_art.py's pictures, so run that first when the art has changed:
+this reads each picture's guid from its .meta file.
+
 Unity reads hand-written scene YAML as long as every reference resolves and the
 hierarchy agrees with itself. verify() checks both after every build.
 """
@@ -28,7 +31,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import layout  # noqa: E402  (the path has to be set up first)
+import draw_art  # noqa: E402  (the path has to be set up first)
+import layout  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 SCENE = os.path.join(REPO, "Assets", "Scenes", "Lvl1.unity")
@@ -72,34 +76,27 @@ PATROL_STAND = 0.15
 FEET = 0.211        # pivot to feet, for places the Pepper is put exactly rather than dropped
 
 # --- Look -------------------------------------------------------------------------------
-# The kitchen palette from the design document. The tile is white with an ink outline and a
-# lit top edge, so the tint is the colour the object comes out.
-TILE_SPRITE = "Assets/Art/Blockout/greybox-tile-white.png"
-
-COLOURS = {
-    # the room
-    "Fridge_Side": "#EEE9DF",
-    "Counter_A": "#8EA88A", "Counter_B": "#8EA88A", "Counter_C": "#8EA88A",
-    "Stove": "#E3DDD2",
-    "SinkFloor": "#9AA3A8",
-    "Sill": "#E6D3B3",
-    "Wall_Right": "#D9C7A6",
-    # on the counter
-    "CuttingBoard": "#D69A62",
-    "Jar_Paprika": "#D4362A", "Jar_Turmeric": "#E8AE2E", "Jar_Herbs": "#769652",
-    "SaltShaker": "#F7F4EE", "SugarBowl": "#F1EDE4",
-    "Pot": "#C6683A", "SteamPot": "#B65E38", "SpiceRack": "#9A5530",
-    "Sponge": "#F2C94C", "Bowl": "#7FA6C4", "PlateStack": "#F3F1EC", "SoapDish": "#A7CFC6",
-    "TeaTowel": "#C8504A", "OilBottle": "#D9A93A", "WallShelf": "#A86F45",
-    "WallClock": "#5A463C", "Latch": "#C6683A",
+# Every solid's picture, by name, from draw_art.py. Each is drawn at its box's size, or tiled
+# across it. The pictures come out as drawn: the tint is white, except where a flat picture
+# is coloured in the scene.
+SOLID_ART = {
+    "Fridge_Side": "enamel_side", "Wall_Right": "enamel_side",
+    "Counter_A": "counter_front", "Counter_B": "counter_front", "Counter_C": "counter_front",
+    "Stove": "stove_front", "SinkFloor": "steel", "Sill": "sill",
+    "CuttingBoard": "cutting_board", "Jar_Paprika": "jar_paprika", "Jar_Turmeric": "jar_turmeric",
+    "Jar_Herbs": "jar_herbs", "SaltShaker": "salt_shaker", "SugarBowl": "sugar_bowl",
+    "Pot": "pot", "SteamPot": "steam_pot", "SpiceRack": "spice_rack", "Sponge": "sponge",
+    "Bowl": "bowl", "PlateStack": "plate_stack", "SoapDish": "soap_dish", "TeaTowel": "tea_towel",
+    "OilBottle": "oil_tin", "WallShelf": "wall_shelf", "WallClock": "clock_ledge",
 }
-COUNTER_TOPS = {"Counter_A": "#C28452", "Counter_B": "#C28452", "Counter_C": "#C28452",
-                "Stove": "#5B5651", "Sill": "#C28452"}
-STEEL, KNIFE_HANDLE, WATER = "#C9D1D9", "#5A3A28", "#7FB8E0"
+TOPS = {"Counter_A": "counter_top", "Counter_B": "counter_top", "Counter_C": "counter_top",
+        "Stove": "stove_top"}
+MIRRORED = {"Wall_Right"}       # the room's right end faces the other way
+WHITE, BACK_WALL, BASIN = "#FFFFFF", "#ECDCC0", "#D5D9DD"
 
 # Sorting orders. The Pepper draws at 2 and the enemies at 0.
-ORDER = dict(wall=-100, splash=-99, cabinets=-98, frame=-97, glass=-96, fixtures=-95,
-             garden=-96, hills=-95, sash=-94, room=0, tops=1, props=1, hazards=3, water=4)
+ORDER = dict(wall=-100, splash=-99, cabinets=-98, view=-97, fixtures=-95, sash=-95, frame=-94,
+             room=0, tops=1, props=1, hazards=3, water=4)
 
 # --- Ambience moved into the kitchen ------------------------------------------------------
 # (prefab instance under Ambience, new name, x, y). Flies where a kitchen has them: the
@@ -152,6 +149,12 @@ def guid_of(asset):
     return re.search(r"^guid: (\w+)", meta, re.M).group(1)
 
 
+def art_guid(art):
+    path = draw_art.ASSETS[art]["path"]
+    assert os.path.exists(os.path.join(REPO, path + ".meta")), f"{path} is missing: run draw_art.py"
+    return guid_of(path)
+
+
 def ref(f):
     return f"{{fileID: {f}}}"
 
@@ -187,9 +190,13 @@ def transform(f, go, father, children, local, scale=(1, 1)):
             "  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}\n")
 
 
-def sprite_renderer(f, go, size, tint, order, sprite_guid, sliced=True):
-    # The same block Unity 6000.3 writes for a sliced sprite, as on the blockout's solids.
-    # Simple mode is for things whose scale is set at runtime, like drifting leaves.
+SIMPLE, SLICED, TILED = 0, 1, 2      # SpriteRenderer draw modes
+
+
+def sprite_renderer(f, go, size, tint, order, sprite_guid, draw_mode=SLICED):
+    # The block Unity 6000.3 writes for a sprite. Sliced with no border stretches a picture
+    # drawn at its box's size over the box exactly; tiled repeats one; simple is for things
+    # whose scale is set at runtime, like drifting leaves.
     return (f"--- !u!212 &{f}\nSpriteRenderer:\n  serializedVersion: 2\n"
             "  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n"
             "  m_PrefabInstance: {fileID: 0}\n  m_PrefabAsset: {fileID: 0}\n"
@@ -210,7 +217,7 @@ def sprite_renderer(f, go, size, tint, order, sprite_guid, sliced=True):
             "  m_GlobalIlluminationMeshLod: 0\n  m_SortingLayerID: 0\n  m_SortingLayer: 0\n"
             f"  m_SortingOrder: {order}\n  m_MaskInteraction: 0\n"
             f"  m_Sprite: {{fileID: 21300000, guid: {sprite_guid}, type: 3}}\n"
-            f"  m_Color: {tint}\n  m_FlipX: 0\n  m_FlipY: 0\n  m_DrawMode: {1 if sliced else 0}\n"
+            f"  m_Color: {tint}\n  m_FlipX: 0\n  m_FlipY: 0\n  m_DrawMode: {draw_mode}\n"
             f"  m_Size: {{x: {num(size[0])}, y: {num(size[1])}}}\n"
             "  m_AdaptiveModeThreshold: 0.5\n  m_SpriteTileMode: 0\n  m_WasSpriteAssigned: 1\n"
             "  m_SpriteSortPoint: 0\n")
@@ -293,9 +300,13 @@ class Node:
     go = property(lambda self: fid(self.path, GO))
     tr = property(lambda self: fid(self.path, TR))
 
-    def sprite(self, size, tint, order, sliced=True):
+    def sprite(self, art, size, order, tint=WHITE, draw_mode=None):
+        """One of draw_art's pictures. The draw mode follows the picture unless given."""
+        if draw_mode is None:
+            draw_mode = TILED if draw_art.ASSETS[art]["mode"] == "tile" else SLICED
         f = fid(self.path, SR)
-        self.components.append((f, sprite_renderer(f, self.go, size, tint, order, TILE_GUID, sliced)))
+        self.components.append((f, sprite_renderer(f, self.go, size, colour(tint), order, art_guid(art),
+                                                   draw_mode)))
         return f
 
     def box(self, size, trigger=False, offset=(0, 0)):
@@ -400,14 +411,37 @@ def body_bottom(prefab):
 
 
 # --- The kitchen --------------------------------------------------------------------------
-TILE_GUID = None
+def odd_count(n):
+    """The odd whole number nearest n. An odd number of tiles centred on the pivot ends in
+    whole tiles at both edges, whichever corner or centre the renderer tiles from."""
+    return max(1, int(round((n - 1) / 2)) * 2 + 1)
 
 
-def box_node(name, parent, x0, x1, y0, y1, tint, order, layer=0, solid=False):
-    node = Node(name, parent, ((x0 + x1) / 2, (y0 + y1) / 2), layer=layer)
-    node.sprite((x1 - x0, y1 - y0), tint, order)
-    if solid:
-        node.box((x1 - x0, y1 - y0))
+def art_node(name, parent, art, x0, x1, y0, y1, order, tint=WHITE, active=True, mirrored=False):
+    """A node that shows one of draw_art's pictures over a box. A tiled picture is repeated
+    a whole, odd number of times, and the node's scale stretches it the last few percent."""
+    w, h = x1 - x0, y1 - y0
+    size, sx, sy = (w, h), 1.0, 1.0
+    a = draw_art.ASSETS[art]
+    if a["mode"] == "tile":
+        tw, th = draw_art.natural_size(a)
+        nx, ny = odd_count(w / tw), odd_count(h / th)
+        size, sx, sy = (nx * tw, ny * th), w / (nx * tw), h / (ny * th)
+    node = Node(name, parent, ((x0 + x1) / 2, (y0 + y1) / 2), active=active,
+                scale=(-sx if mirrored else sx, sy))
+    node.sprite(art, size, order, tint)
+    return node
+
+
+def solid_node(name, parent, x0, x1, y0, y1, art, order, mirrored=False):
+    """A solid on the Ground layer. A tiled picture goes on a child, whose scale fits the
+    tiles, so the collider keeps the box's own size."""
+    node = Node(name, parent, ((x0 + x1) / 2, (y0 + y1) / 2), layer=6)
+    node.box((x1 - x0, y1 - y0))
+    if draw_art.ASSETS[art]["mode"] == "tile" or mirrored:
+        art_node("Front", node, art, x0, x1, y0, y1, order, mirrored=mirrored)
+    else:
+        node.sprite(art, (x1 - x0, y1 - y0), order)
     return node
 
 
@@ -416,10 +450,9 @@ def knife_looks(root, h):
     cx, w, blade = (h["x0"] + h["x1"]) / 2, h["x1"] - h["x0"], h["y1"] - h["y0"]
     looks = {}
     for name, bottom in (("Down", h["y0"]), ("Up", h["y1"] + 0.2)):
-        knife = Node(name, root, (cx, bottom + blade / 2))
-        knife.sprite((w, blade), colour(STEEL), ORDER["hazards"])
-        Node("Handle", knife, (cx, bottom + blade + 0.225)).sprite((0.2, 0.45), colour(KNIFE_HANDLE),
-                                                                   ORDER["hazards"])
+        knife = art_node(name, root, "knife_blade", cx - w / 2, cx + w / 2, bottom, bottom + blade, ORDER["hazards"])
+        art_node("Handle", knife, "knife_handle", cx - 0.1, cx + 0.1, bottom + blade, bottom + blade + 0.45,
+                 ORDER["hazards"])
         looks[name] = knife
     up, down = looks["Up"], looks["Down"]
     return {"raised": (up, 0), "wobble": (up, 0.03), "chop": (down, 0), "stuck": (down, 0), "lift": (up, 0)}
@@ -427,25 +460,19 @@ def knife_looks(root, h):
 
 def burner_looks(root, h):
     """A ring that is always there, a blue sputter for the tell, the flame column."""
-    cx, w, tall = (h["x0"] + h["x1"]) / 2, h["x1"] - h["x0"], h["y1"] - h["y0"]
-    Node("Ring", root, (cx, h["y0"] - 0.04)).sprite((w + 0.4, 0.08), colour("#2E2A28"), ORDER["tops"] + 1)
-    sputter = Node("Sputter", root, (cx, h["y0"] + 0.125))
-    sputter.sprite((0.36, 0.25), colour("#4F8BFF", 0.75), ORDER["hazards"])
-    flame = Node("Flame", root, (cx, h["y0"] + tall / 2))
-    flame.sprite((w, tall), colour("#FF7A2E", 0.6), ORDER["hazards"])
-    Node("Core", flame, (cx, h["y0"] + 0.5)).sprite((w * 0.5, 1.0), colour("#FFD34D", 0.75), ORDER["hazards"])
+    cx, w, y0, y1 = (h["x0"] + h["x1"]) / 2, h["x1"] - h["x0"], h["y0"], h["y1"]
+    art_node("Ring", root, "burner_ring", cx - w / 2 - 0.2, cx + w / 2 + 0.2, y0 - 0.1, y0, ORDER["tops"] + 1)
+    sputter = art_node("Sputter", root, "sputter", cx - 0.18, cx + 0.18, y0, y0 + 0.25, ORDER["hazards"])
+    flame = art_node("Flame", root, "flame", cx - w / 2, cx + w / 2, y0, y1, ORDER["hazards"])
     return {"sputter": (sputter, 0.015), "flame": (flame, 0.01)}
 
 
 def drip_looks(root, h):
     """A drop swelling at the spout, its fall as a streak, a splash on the bowl."""
-    cx = (h["x0"] + h["x1"]) / 2
-    swell = Node("Swell", root, (cx, h["y1"] - 0.08))
-    swell.sprite((0.14, 0.16), colour(WATER, 0.95), ORDER["hazards"])
-    fall = Node("Fall", root, (cx, (h["y0"] + h["y1"]) / 2))
-    fall.sprite((0.1, h["y1"] - h["y0"]), colour(WATER, 0.6), ORDER["hazards"])
-    splash = Node("Splash", root, (cx, h["y0"] + 0.04))
-    splash.sprite((0.5, 0.08), colour(WATER, 0.85), ORDER["hazards"])
+    cx, y0, y1 = (h["x0"] + h["x1"]) / 2, h["y0"], h["y1"]
+    swell = art_node("Swell", root, "drop", cx - 0.07, cx + 0.07, y1 - 0.18, y1, ORDER["hazards"])
+    fall = art_node("Fall", root, "drip_fall", cx - 0.05, cx + 0.05, y0, y1, ORDER["hazards"])
+    splash = art_node("Splash", root, "splash", cx - 0.25, cx + 0.25, y0, y0 + 0.16, ORDER["hazards"])
     return {"swell": (swell, 0.008), "fall": (fall, 0), "splash": (splash, 0)}
 
 
@@ -483,11 +510,30 @@ def timed_hazard(h, parent):
         ("damage", h["damage"]), ("strikeInterval", 0.3)])
 
 
+def build_decor(backdrop):
+    """Things on the wall that are only there to look at: no colliders."""
+    order = ORDER["fixtures"]
+    art_node("Utensils", backdrop, "utensil_rail", 0.4, 3.0, 2.6, 4.3, order)
+    art_node("Calendar", backdrop, "calendar", 17.6, 18.4, 2.2, 3.2, order)
+    # The clock face hangs under its ledge, between the ledge and the wall shelf
+    _, cx0, cx1, cy0, _, _ = layout.solid("WallClock")
+    mid = (cx0 + cx1) / 2
+    art_node("ClockFace", backdrop, "clock_face", mid - 0.31, mid + 0.31, cy0 - 0.64, cy0 - 0.02, order)
+    # Brackets under the shelves, the right one of each pair mirrored
+    for shelf in ("SpiceRack", "WallShelf"):
+        _, x0, x1, y0, _, _ = layout.solid(shelf)
+        for side, x, mirrored in (("L", x0 + 0.3, False), ("R", x1 - 0.3, True)):
+            art_node(f"Bracket_{shelf}_{side}", backdrop, "bracket", x - 0.11, x + 0.11, y0 - 0.3, y0, order,
+                     mirrored=mirrored)
+    # What the knife has been chopping, beside it on the board
+    knife = next(h for h in layout.HAZARDS if h["name"] == "Knife")
+    board_top = layout.solid("CuttingBoard")[4]
+    art_node("ChoppedPepper", backdrop, "board_veg", knife["x1"] - 0.05, knife["x1"] + 2.15, board_top,
+             board_top + 0.32, ORDER["props"])
+
+
 def build_kitchen():
     """The Kitchen hierarchy, plus the nodes and instances that hang under Enemies."""
-    global TILE_GUID
-    TILE_GUID = guid_of(TILE_SPRITE)
-
     gem = Prefab("Assets/Prefabs/World/Gem.prefab", 6100000000000000001, 6100000000000000002,
                  renderer=6100000000000000003, pickup=6100000000000000006)
     cherry = Prefab("Assets/Prefabs/World/Cherry.prefab", 6200000000000000001, 6200000000000000002)
@@ -516,39 +562,46 @@ def build_kitchen():
 
     # Back wall. No colliders: it is all behind the playfield.
     cb = layout.CAMERA_BOUNDS
-    box_node("Wall", backdrop, cb["x0"], cb["x1"], cb["y0"], cb["y1"], colour("#ECDCC0"), ORDER["wall"])
-    box_node("Backsplash", backdrop, -3.0, 72.0, 0.0, 2.6, colour("#F4EAD6"), ORDER["splash"])
-    box_node("UpperCabinets", backdrop, -3.0, 46.0, CABINET_BOTTOM, cb["y1"], colour("#8EA88A"), ORDER["cabinets"])
+    art_node("Wall", backdrop, "plain", cb["x0"], cb["x1"], cb["y0"], cb["y1"], ORDER["wall"], tint=BACK_WALL)
+    art_node("Backsplash", backdrop, "wall_tiles", -3.0, 72.0, 0.0, CABINET_BOTTOM, ORDER["splash"])
+    art_node("UpperCabinets", backdrop, "upper_cabinets", -3.0, 46.0, CABINET_BOTTOM, cb["y1"], ORDER["cabinets"])
+    art_node("CabinetShadow", backdrop, "cabinet_shadow", -3.0, 46.0, CABINET_BOTTOM - 0.45, CABINET_BOTTOM,
+             ORDER["cabinets"])
+    # A wooden rail tops the tiles where there are no cabinets, up to the window frame
+    art_node("PictureRail", backdrop, "counter_top", 46.0, layout.WINDOW["x0"] - 0.2, CABINET_BOTTOM,
+             CABINET_BOTTOM + 0.12, ORDER["fixtures"])
     drip = next(h for h in layout.HAZARDS if h["name"] == "Drip")
-    box_node("Tap_Riser", backdrop, 39.95, 40.2, 0.0, drip["y1"] + 0.22, colour("#A9B1B8"), ORDER["fixtures"])
-    box_node("Tap_Spout", backdrop, 39.95, drip["x1"] + 0.2, drip["y1"], drip["y1"] + 0.22,
-             colour("#A9B1B8"), ORDER["fixtures"])
+    art_node("Tap_Riser", backdrop, "chrome_bar", 39.95, 40.2, 0.0, drip["y1"] + 0.22, ORDER["fixtures"])
+    art_node("Tap_Spout", backdrop, "chrome_bar", 39.95, drip["x1"] + 0.2, drip["y1"], drip["y1"] + 0.22,
+             ORDER["fixtures"])
     towel = layout.solid("TeaTowel")
-    box_node("TowelRail", backdrop, towel[1] - 0.4, towel[2] + 0.4, towel[4], towel[4] + 0.12,
-             colour("#C6683A"), ORDER["fixtures"])
+    art_node("TowelRail", backdrop, "towel_rail", towel[1] - 0.4, towel[2] + 0.4, towel[4], towel[4] + 0.12,
+             ORDER["fixtures"])
+    build_decor(backdrop)
 
     # Every solid: on the Ground layer, which is also the wall layer
     sponge = steam = None
     for name, x0, x1, y0, y1, kind in layout.SOLIDS:
         if name == "Latch":
             continue    # built with the window, in build_quest
-        tint = colour(COLOURS[name])
+        art = SOLID_ART[name]
         if kind == "structure":
-            node = box_node(name, room, x0, x1, y0, y1, tint, ORDER["room"], layer=6, solid=True)
-            if name in COUNTER_TOPS:
-                top = Node("Top", node, ((x0 + x1) / 2, y1 - 0.06))
-                top.sprite((x1 - x0, 0.12), colour(COUNTER_TOPS[name]), ORDER["tops"])
+            node = solid_node(name, room, x0, x1, y0, y1, art, ORDER["room"], mirrored=name in MIRRORED)
+            if name in TOPS:
+                art_node("Top", node, TOPS[name], x0, x1, y1 - 0.12, y1, ORDER["tops"])
         elif kind == "bouncy":
             # The collider stays put on the root; the squash goes on a sprite-only child
             sponge = Node(name, sink, ((x0 + x1) / 2, (y0 + y1) / 2), layer=6)
             sponge.box((x1 - x0, y1 - y0))
-            visual = Node("Visual", sponge, sponge.world)
-            visual.sprite((x1 - x0, y1 - y0), tint, ORDER["props"])
-            sponge.visual = visual
+            sponge.visual = art_node("Visual", sponge, art, x0, x1, y0, y1, ORDER["props"])
         else:
-            node = box_node(name, props, x0, x1, y0, y1, tint, ORDER["props"], layer=6, solid=True)
+            node = solid_node(name, props, x0, x1, y0, y1, art, ORDER["props"])
             if name == "SteamPot":
                 steam = node
+
+    # Behind the water: the inside of the sink
+    sink_floor = layout.solid("SinkFloor")
+    art_node("Basin", sink, "steel", sink_floor[1], sink_floor[2], sink_floor[4], 0.0, ORDER["splash"], tint=BASIN)
 
     # The steam pot: a trigger over the lid that throws on the burst
     vent_spec = next(h for h in layout.HAZARDS if h["name"] == "SteamPot")
@@ -556,12 +609,9 @@ def build_kitchen():
     vent = Node("SteamVent", steam, ((vx0 + vx1) / 2, (vy0 + vy1) / 2))
     vent_trigger = vent.box((vx1 - vx0, vy1 - vy0), trigger=True)
     pot = layout.solid("SteamPot")
-    rattle = box_node("LidRattle", vent, pot[1] + 0.1, pot[2] - 0.1, pot[4] - 0.08, pot[4] + 0.06,
-                      colour("#F6D2B8"), ORDER["hazards"])
-    rattle.active = False
-    plume = box_node("Steam", vent, vx0 - 0.05, vx1 + 0.05, vy0, vy0 + 2.6, colour("#FFFFFF", 0.45),
-                     ORDER["hazards"])
-    plume.active = False
+    rattle = art_node("LidRattle", vent, "lid_rattle", pot[1] + 0.1, pot[2] - 0.1, pot[4] - 0.08, pot[4] + 0.06,
+                      ORDER["hazards"], active=False)
+    plume = art_node("Steam", vent, "steam", vx0 - 0.05, vx1 + 0.05, vy0, vy0 + 2.6, ORDER["hazards"], active=False)
     vent.script("Assets/Scripts/World/Launcher.cs", "Launcher", [
         ("player", ref(PLAYER_CONTROLLER)), ("zone", ref(vent_trigger)), ("mode", 1),
         ("launchSpeed", num(vent_spec["launch"])),
@@ -590,8 +640,9 @@ def build_kitchen():
         markers.append(marker.script("Assets/Scripts/World/HazardMarker.cs", "HazardMarker", [
             ("player", ref(PLAYER_CONTROLLER)), ("trigger", ref(trigger))]))
     water_spec = next(h for h in layout.HAZARDS if h["name"] == "SinkWater")
-    water = box_node("Water", sink, water_spec["x0"], water_spec["x1"], water_spec["y0"], water_spec["y1"],
-                     colour("#6FA8D6", 0.55), ORDER["water"])
+    wx0, wx1, wy0, wy1 = water_spec["x0"], water_spec["x1"], water_spec["y0"], water_spec["y1"]
+    water = Node("Water", sink, ((wx0 + wx1) / 2, (wy0 + wy1) / 2))
+    art_node("Surface", water, "water", wx0, wx1, wy0, wy1, ORDER["water"])     # its scale fits the tiles
     water_trigger = water.box((water_spec["x1"] - water_spec["x0"], water_spec["y1"] - water_spec["y0"]),
                               trigger=True)
     water.script("Assets/Scripts/World/KillZone.cs", "KillZone", [
@@ -648,7 +699,6 @@ def build_kitchen():
 
 # --- The way out ----------------------------------------------------------------------------
 SASH_OPEN = 0.22        # an open sash's width, seen from inside, as a fraction of its shut width
-WINDOW_WOOD, SHUT_GLASS = "#C28452", "#F2C48D"
 
 
 def player_sprite():
@@ -669,24 +719,24 @@ def build_window(quest, light_shaft):
     sill_top = layout.solid("Sill")[4]
 
     window = Node("Window", quest, (mid_x, mid_y))
-    box_node("Frame", window, x0 - 0.2, x1 + 0.2, sill_top, y1 + 0.2, colour(WINDOW_WOOD), ORDER["frame"])
+    # The garden at sunset is always there behind the glass: the goal, seen from the start
+    art_node("View", window, "window_view", x0, x1, y0, y1, ORDER["view"])
+    art_node("Frame", window, "window_frame", x0 - 0.2, x1 + 0.2, sill_top, y1 + 0.2, ORDER["frame"])
 
+    # Shut, the two sashes meet in the middle. Open, the same sashes start there and swing.
+    half = (x1 - x0) / 2
     shut = Node("Shut", window, (mid_x, mid_y))
-    box_node("Glass", shut, x0, x1, y0, y1, colour(SHUT_GLASS), ORDER["glass"])
-    box_node("Mullion_V", shut, mid_x - 0.08, mid_x + 0.08, y0, y1, colour(WINDOW_WOOD), ORDER["fixtures"])
-    box_node("Mullion_H", shut, x0, x1, mid_y - 0.08, mid_y + 0.08, colour(WINDOW_WOOD), ORDER["fixtures"])
+    art_node("Sash_L", shut, "sash", x0, mid_x, y0, y1, ORDER["sash"])
+    art_node("Sash_R", shut, "sash", mid_x, x1, y0, y1, ORDER["sash"], mirrored=True)
 
     opened = Node("Open", window, (mid_x, mid_y), active=False)
-    box_node("EveningSky", opened, x0, x1, y0, y1, colour("#F4A97A"), ORDER["garden"])
-    box_node("Garden", opened, x0, x1, y0, y0 + 1.1, colour("#7FA36B"), ORDER["hills"])
 
     # Each sash hangs on a hinge at its outer edge. The hinge's x scale is the open look; the
     # sash is placed as if the hinge were unscaled, and the scale squeezes it into place.
-    half = (x1 - x0) / 2
     sashes = []
     for side, hinge_x, sign in (("L", x0, 1), ("R", x1, -1)):
         hinge = Node(f"Hinge_{side}", opened, (hinge_x, mid_y), scale=(sign * SASH_OPEN, 1))
-        box_node("Sash", hinge, hinge_x, hinge_x + half, y0, y1, colour("#E2B583"), ORDER["sash"])
+        art_node("Sash", hinge, "sash", hinge_x, hinge_x + half, y0, y1, ORDER["sash"])
         sashes.append(hinge.tr)
 
     # The evening light, slanting in from the top of the window toward the room
@@ -701,13 +751,14 @@ def build_window(quest, light_shaft):
     # back at the window, as the next one blowing in.
     centre = (x1 - 4.0, mid_y - 0.2)
     leaves = Node("Leaves", opened, centre)
-    motes = [Node(f"Leaf_{i}", leaves, centre).sprite((0.48, 0.48), colour("#FFFFFF"), ORDER["props"], sliced=False)
+    leaf = draw_art.natural_size(draw_art.ASSETS["leaf"])
+    motes = [Node(f"Leaf_{i}", leaves, centre).sprite("leaf", leaf, ORDER["props"], draw_mode=SIMPLE)
              for i in range(1, 9)]
     leaves.script("Assets/Scripts/World/AmbientDrifters.cs", "AmbientDrifters", [
         ("motes", ref_list(motes)), ("variants", "[]"), ("followTarget", ref(0)),
         ("area", vec2(8.0, y1 - y0)),
         ("tints", "\n" + "\n".join(f"  - {colour(c)}" for c in ("#8DB255", "#C9A23A", "#D2733A"))),
-        ("scaleRange", vec2(0.18, 0.32)), ("alphaRange", vec2(0.6, 0.95)), ("twinkleSpeed", 0.15),
+        ("scaleRange", vec2(0.25, 0.42)), ("alphaRange", vec2(0.6, 0.95)), ("twinkleSpeed", 0.15),
         ("driftX", vec2(-0.75, -0.35)), ("driftY", vec2(-0.25, 0.05)),
         ("swayAmplitude", 0.25), ("swaySpeed", 0.9), ("sizeDrivesSpeed", 0.5)])
 
@@ -738,16 +789,12 @@ def build_quest(quest, seeds, light_shaft):
     cx, hinge_y = (x0 + x1) / 2, y0 + 0.1
     latch = Node("Latch", quest, (cx, (y0 + y1) / 2), layer=6)
     body = latch.box((x1 - x0, y1 - y0))
-    box_node("Base", latch, x0 - 0.05, x1 + 0.05, y0, hinge_y, colour("#5A463C"), ORDER["props"])
-    up = Node("Up", latch, (cx, (hinge_y + y1) / 2))
-    box_node("Stick", up, cx - 0.09, cx + 0.09, hinge_y, y1 - 0.15, colour(COLOURS["Latch"]), ORDER["props"])
-    box_node("Knob", up, x0, x1, y1 - 0.15, y1, colour(COLOURS["Latch"]), ORDER["props"])
+    art_node("Base", latch, "latch_base", x0 - 0.05, x1 + 0.05, y0, hinge_y, ORDER["props"])
+    up = art_node("Up", latch, "latch_up", x0, x1, hinge_y, y1, ORDER["props"])
     # Lying flat to the right of its hinge; the lever swings it down from upright
     down = Node("Down", latch, (cx, hinge_y), active=False)
-    stick = y1 - 0.15 - hinge_y
-    box_node("Stick", down, cx, cx + stick, hinge_y - 0.09, hinge_y + 0.09, colour(COLOURS["Latch"]), ORDER["props"])
-    box_node("Knob", down, cx + stick, cx + stick + 0.15, hinge_y - 0.15, hinge_y + 0.15,
-             colour(COLOURS["Latch"]), ORDER["props"])
+    length = y1 - hinge_y
+    art_node("Lever", down, "latch_down", cx, cx + length, hinge_y - 0.15, hinge_y + 0.15, ORDER["props"])
     latch.script("Assets/Scripts/World/LatchLever.cs", "LatchLever", [
         ("player", ref(PLAYER_CONTROLLER)), ("body", ref(body)), ("upLook", ref(up.go)),
         ("downLook", ref(down.tr)), ("fallTime", 0.14), ("fallFrom", 90),
@@ -756,11 +803,9 @@ def build_quest(quest, seeds, light_shaft):
     # The flowerpot, and the sprout that comes up in it when the seeds are planted. The
     # sprout grows from its pivot, down in the soil, and draws behind the pot.
     pot_x, pot_y = layout.FLOWERPOT
-    pot = box_node("Flowerpot", quest, pot_x - 0.4, pot_x + 0.4, pot_y, pot_y + 0.5, colour("#B5653A"), ORDER["props"])
+    pot = art_node("Flowerpot", quest, "flowerpot", pot_x - 0.4, pot_x + 0.4, pot_y, pot_y + 0.5, ORDER["props"])
     sprout = Node("Sprout", pot, (pot_x, pot_y + 0.4), active=False)
-    box_node("Stem", sprout, pot_x - 0.05, pot_x + 0.05, pot_y + 0.35, pot_y + 0.9, colour("#6FA544"), ORDER["room"])
-    box_node("Leaf_L", sprout, pot_x - 0.3, pot_x, pot_y + 0.72, pot_y + 0.86, colour("#8CC152"), ORDER["room"])
-    box_node("Leaf_R", sprout, pot_x, pot_x + 0.28, pot_y + 0.8, pot_y + 0.94, colour("#8CC152"), ORDER["room"])
+    art_node("Plant", sprout, "sprout", pot_x - 0.3, pot_x + 0.3, pot_y + 0.4, pot_y + 1.0, ORDER["room"])
 
     exit_node.script("Assets/Scripts/World/LevelExit.cs", "LevelExit", [
         ("player", ref(PLAYER_CONTROLLER)), ("combat", ref(PLAYER_COMBAT)), ("parry", ref(PLAYER_PARRY)),
