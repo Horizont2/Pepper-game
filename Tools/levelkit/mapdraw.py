@@ -85,7 +85,7 @@ class LevelMap:
         self.backdrop(draw, img, row)
 
         for name, x0, x1, y0, y1, kind in L.SOLIDS:
-            if not row.visible(x0, x1):
+            if not row.visible(x0, x1) or y1 <= self.Y_LO:
                 continue
             r = row.rect(x0, x1, max(y0, self.Y_LO), y1)
             draw.rectangle(r, fill=self.FILL[kind], outline=self.EDGE[kind], width=2)

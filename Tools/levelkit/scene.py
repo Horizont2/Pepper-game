@@ -54,6 +54,7 @@ CAMERA_BOUNDS_POLYGON = 704778787
 ENEMIES = 1710000010
 AUDIO_MANAGER = 1960000003
 MAIN_CAMERA_TRANSFORM = 519420032
+FOLLOW_CAMERA_TRANSFORM = 409772381               # the CinemachineCamera that follows the Pepper
 SCENE_ROOTS = 9223372036854775807
 
 # Cinemachine 3.1.7's scripts, by guid: their source lives in the package, not the project
@@ -823,6 +824,21 @@ def patch_rig(docs, spawn, bounds, under_enemies, quest_items=0):
                                    "  m_Children:\n" + "".join(f"  - {{fileID: {n.tr}}}\n" for n in under_enemies),
                                    d, count=1))
     return edit
+
+
+def start_cameras(edit, at):
+    """Puts the Main Camera and the follow camera where the view starts. Cinemachine moves
+    them on the first frame anyway; what this changes is the camera position a ParallaxLayer
+    samples in Awake, so a layer pinned to the camera can be placed against it."""
+    for f in (MAIN_CAMERA_TRANSFORM, FOLLOW_CAMERA_TRANSFORM):
+        edit(f, lambda d: set_line(d, "m_LocalPosition", f"{{x: {num(at[0])}, y: {num(at[1])}, z: -10}}"))
+
+
+def tint_global_light(docs, tint):
+    """The colour of the scene's Global Light 2D, which every lit sprite is multiplied by."""
+    lights = [i for i, d in enumerate(docs) if "m_LightType: 4" in d]
+    assert len(lights) == 1, "expected one global light in the scene"
+    docs[lights[0]] = set_line(docs[lights[0]], "m_Color", colour(tint))
 
 
 def remove_subtree(docs, tr):

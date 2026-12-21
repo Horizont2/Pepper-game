@@ -88,6 +88,20 @@ public class AudioManager : MonoBehaviour
     [Tooltip("The sting as the Pepper reaches the way out.")]
     [SerializeField] private GameSound levelComplete = new GameSound();
 
+    [Header("Street")]
+    [Tooltip("A shoe's tell: the weight shifting, a scuff, as its shadow grows on the pavement.")]
+    [SerializeField] private GameSound shoeShift = new GameSound();
+    [SerializeField] private GameSound shoeStomp = new GameSound();
+    [Tooltip("The bike's tell: its bell, from down the side street.")]
+    [SerializeField] private GameSound bikeBell = new GameSound();
+    [Tooltip("The bike going by: a whirr and the tyres on the wet road.")]
+    [SerializeField] private GameSound bikePass = new GameSound();
+    [Tooltip("The car's tell: the engine coming closer as the headlights grow.")]
+    [SerializeField] private GameSound carApproach = new GameSound();
+    [SerializeField] private GameSound carPass = new GameSound();
+    [Tooltip("The greengrocer's scale springing back.")]
+    [SerializeField] private GameSound scaleBounce = new GameSound();
+
     [Header("UI")]
     [SerializeField] private GameSound uiMove = new GameSound();
     [SerializeField] private GameSound uiConfirm = new GameSound();
@@ -255,6 +269,14 @@ public class AudioManager : MonoBehaviour
     public void PlayWindowOpened(Transform at) => PlayAt(windowOpened, at);
     public void PlaySprout(Transform at) => PlayAt(sprout, at);
     public void PlayLevelComplete() => Play(levelComplete);
+
+    public void PlayShoeShift(Transform at) => PlayAt(shoeShift, at);
+    public void PlayShoeStomp(Transform at) => PlayAt(shoeStomp, at);
+    public void PlayBikeBell(Transform at) => PlayAt(bikeBell, at);
+    public void PlayBikePass(Transform at) => PlayAt(bikePass, at);
+    public void PlayCarApproach(Transform at) => PlayAt(carApproach, at);
+    public void PlayCarPass(Transform at) => PlayAt(carPass, at);
+    public void PlayScaleBounce(Transform at) => PlayAt(scaleBounce, at);
 
     public void PlayUIMove() => Play(uiMove);
     public void PlayUIConfirm() => Play(uiConfirm);
