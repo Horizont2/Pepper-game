@@ -42,12 +42,12 @@ and settles into the soil, home, like a seed.
 
 ![The field with its art](img/level3-art.png)
 
-*The picture is a row of screens, each as wide as the camera's view and drawn with the camera in
-its middle, so the far layers (the sky, the sun, the hills and the farmhouse) jump at every seam and
-the sun shows once per screen, as it does in the game.*
+*The far layers (the sky, the sun, the moon, the hills and the farmhouse) are drawn where they are
+laid out, as the editor shows them: in the game they slide along behind the camera, a little slower
+than it. `render_art.py --crop` draws one screen as the player sees it.*
 
-The kitchen's look (flat shapes, the ink outline, a lit top edge) out in the open in the last
-minutes of the sunset, a little later than the street: a deep evening-blue sky with the stars out,
+The kitchen's look (flat shapes, the hand-drawn ink outline, a lit top edge, a faint grain) out in
+the open in the last minutes of the sunset, a little later than the street: a deep evening-blue sky with the stars out,
 going violet and then orange low over the hills, the sun half under them and going down behind the
 Pepper's own plant, the moon up on the other side, warm soil, rows of pepper plants, hay and an
 apple tree. The global light is a warm, dimming pink (`#F0DAD6`), so the Pepper and the animals sit

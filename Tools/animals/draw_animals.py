@@ -589,7 +589,7 @@ def register():
         shift = spec["frame"]["shift"]
         for anim, frames in poses.items():
             for i, pose in enumerate(frames):
-                PICTURES.asset(frame_name(animal, anim, i), f"{animal}/Frames", w, h, PPU)(
+                PICTURES.asset(frame_name(animal, anim, i), f"{animal}/Frames", w, h, PPU, grain=False)(
                     lambda c, animal=animal, pose=pose, shift=shift: draw_frame(c, animal, pose, shift))
 
 

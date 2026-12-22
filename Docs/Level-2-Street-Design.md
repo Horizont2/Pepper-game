@@ -41,13 +41,14 @@ the truck, and climbs into the empty crate. The truck is going home, to the fiel
 
 ![The street with its art](img/level2-art.png)
 
-*The picture is a row of screens, each as wide as the camera's view and drawn with the camera in
-its middle, so the far layers (the sky, the moon, the far town) jump at every seam and the moon
-shows once per screen, as it does in the game.*
+*The far layers (the sky, the moon, the far town) are drawn where they are laid out, as the editor
+shows them: in the game they slide along behind the camera, a little slower than it.
+`render_art.py --crop` draws one screen as the player sees it.*
 
-The kitchen's look (flat shapes, the ink outline, a lit top edge) moved outside at dusk: a lilac and
-peach sky, warm brick, lit windows, cool stone and asphalt, lamplight. The global light is a pale
-lilac (`#E8E2F2`), so the Pepper and the enemies sit in the same evening as the street.
+The kitchen's look (flat shapes, the hand-drawn ink outline, a lit top edge, a faint grain) moved
+outside at dusk: a lilac and peach sky, warm brick, lit windows, cool stone and asphalt, lamplight.
+The global light is a pale lilac (`#E8E2F2`), so the Pepper and the enemies sit in the same evening
+as the street.
 
 | Role | Colour | Hex |
 |---|---|---|

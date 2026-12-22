@@ -141,9 +141,10 @@ def tiled(img, w, h):
     return out
 
 
-def render(scene_path, out_path, bounds, crop=None, opened=None, rows=1, scale=None, views=None):
-    """bounds (x0, x1, y0, y1) is the whole level; crop a part of it, drawn larger. views are
-    (x0, x1, cx, cy): the stretches drawn with the camera at (cx, cy)."""
+def render(scene_path, out_path, bounds, crop=None, opened=None, rows=1, scale=None):
+    """bounds (x0, x1, y0, y1) is the whole level, its far layers where they are laid out (as
+    the editor shows them); crop a part of it, drawn larger, as seen with the camera in its
+    middle."""
     scene, tex, cache = Scene(scene_path), textures(), {}
     x0, x1, y0, y1 = crop or bounds
     s = scale or (90 if crop else 36)
@@ -201,12 +202,7 @@ def render(scene_path, out_path, bounds, crop=None, opened=None, rows=1, scale=N
             canvas = Image.alpha_composite(canvas, sheet)
         return canvas
 
-    if crop:
-        canvas = draw(x0, x1, ((x0 + x1) / 2, (y0 + y1) / 2))
-    else:
-        canvas = draw(x0, x1, None) if not views else Image.new("RGBA", (int(round((x1 - x0) * s)), int((y1 - y0) * s)))
-        for vx0, vx1, cx, cy in views or ():
-            canvas.paste(draw(vx0, vx1, (cx, cy)), (int(round((vx0 - x0) * s)), 0))
+    canvas = draw(x0, x1, ((x0 + x1) / 2, (y0 + y1) / 2) if crop else None)
 
     canvas = canvas.convert("RGB")
     if rows > 1:
@@ -219,19 +215,7 @@ def render(scene_path, out_path, bounds, crop=None, opened=None, rows=1, scale=N
     return canvas.size, len(sprites)
 
 
-def stretches(sections, cy, widest=14.0):
-    """views for render(): each section split into equal stretches no wider than widest (about
-    the widest camera's view), the camera in the middle of each at height cy."""
-    out = []
-    for _, sx0, sx1, *_ in sections:
-        n = max(1, math.ceil((sx1 - sx0) / widest - 1e-9))
-        for i in range(n):
-            a, b = sx0 + (sx1 - sx0) * i / n, sx0 + (sx1 - sx0) * (i + 1) / n
-            out.append((a, b, (a + b) / 2, cy))
-    return out
-
-
-def main(scene_path, out_path, bounds, opened, rows=3, views=None):
+def main(scene_path, out_path, bounds, opened, rows=3):
     """The command line every level's render_art.py takes:
         render_art.py                      the whole level, in rows
         render_art.py --open out.png       the same as the level ends up
@@ -245,5 +229,5 @@ def main(scene_path, out_path, bounds, opened, rows=3, views=None):
     paths = [a for a in args if not a.startswith("--")]
     out = paths[0] if paths else out_path
     size, count = render(scene_path, out, bounds, crop=crop, opened=opened if "--open" in args else None,
-                         rows=1 if crop else rows, views=views)
+                         rows=1 if crop else rows)
     print(f"{count} sprites, {size[0]} x {size[1]} px, in {os.path.relpath(out, REPO)}")

@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import layout  # noqa: E402
-from levelkit.art import INK, Canvas, Pictures, hex_rgba, mix, natural_size, pixel_size  # noqa: E402,F401
+from levelkit.art import INK, Canvas, Pictures, hex_rgba, mix, natural_size, pixel_size, leaf_outline, smooth  # noqa: E402,F401
 
 PICTURES = Pictures("Assets/Art/Kitchen", "pepper-kitchen-art:")
 ASSETS = PICTURES.assets
@@ -49,7 +49,7 @@ def hazard(name):
 
 
 # --- Generic pieces -----------------------------------------------------------------------
-@asset("plain", "Room", 0.25, 0.25, 64)
+@asset("plain", "Room", 0.25, 0.25, 64, grain=False)   # stretched far: no grain
 def plain(c):
     """Flat white, tinted in the scene: the wall behind everything."""
     c.rect(0, 0, c.w, c.h, fill="#FFFFFF", line=None)
@@ -385,7 +385,8 @@ def board_veg(c):
     for x in (0.15, 0.5, 0.82):
         c.ellipse(x, 0.0, x + 0.3, 0.14, fill=PAPRIKA, line=INK, width=0.012)
         c.ellipse(x + 0.06, 0.03, x + 0.24, 0.11, fill="#F5E0C8", line=None)
-    c.poly([(1.25, 0.0), (1.25, 0.24), (1.45, 0.3), (1.75, 0.3), (1.95, 0.22), (2.0, 0.0)], fill=PAPRIKA, line=INK, width=0.014)
+    c.poly(smooth([(1.25, 0.0), (1.24, 0.15), (1.33, 0.26), (1.5, 0.3), (1.73, 0.295), (1.93, 0.22), (2.0, 0.08),
+                   (2.0, 0.0)]), fill=PAPRIKA, line=INK, width=0.014)
     c.rect(1.32, 0.04, 1.92, 0.2, fill="#F5E0C8", line=None, r=0.05)
     for x in (1.45, 1.6, 1.75):
         c.ellipse(x, 0.08, x + 0.05, 0.13, fill="#EBD8A8", line=None)
@@ -568,12 +569,13 @@ def lid_rattle(c):
 
 @asset("steam", "Props", hazard("SteamPot")["x1"] - hazard("SteamPot")["x0"] + 0.1, 2.6, PROP_PPU)
 def steam(c):
+    """A plume, thinning out as it rises, gone before the picture's top."""
     rng = random.Random(11)
     for i in range(16):
-        y = 0.15 + i * 0.16
+        y = 0.15 + i * 0.14
         r = 0.18 + 0.12 * (i / 16)
         x = c.w / 2 + math.sin(i * 0.9) * 0.12
-        a = int(200 - i * 9)
+        a = int(200 - i * 12)
         c.ellipse(x - r, y - r * 0.8, x + r, y + r * 0.8, fill=(255, 255, 255, a), line=None)
         c.ellipse(x - r * 0.5 + rng.uniform(-0.05, 0.05), y, x + r * 0.2, y + r * 0.5, fill=(255, 255, 255, min(255, a + 40)), line=None)
     c.soften(0.03)
@@ -709,18 +711,20 @@ def flowerpot(c):
 def sprout(c):
     """Grows from its bottom: the stem rises out of the soil, two leaves open at the top."""
     cx = c.w / 2
-    c.line([(cx, 0.0), (cx - 0.02, 0.25), (cx + 0.01, 0.48)], colour="#4F7F37", width=0.05)
-    c.line([(cx, 0.0), (cx - 0.02, 0.25), (cx + 0.01, 0.48)], colour="#6FA544", width=0.03)
-    c.poly([(cx, 0.44), (cx - 0.12, 0.54), (cx - 0.28, 0.5), (cx - 0.16, 0.4)], fill="#8CC152", line=INK, width=0.012)
-    c.poly([(cx + 0.01, 0.46), (cx + 0.12, 0.58), (cx + 0.27, 0.56), (cx + 0.18, 0.44)], fill="#8CC152", line=INK, width=0.012)
+    stem = smooth([(cx, 0.0), (cx - 0.02, 0.25), (cx + 0.01, 0.48)])
+    c.line(stem, colour="#4F7F37", width=0.05)
+    c.line(stem, colour="#6FA544", width=0.03)
+    for base, tip in (((cx, 0.45), (cx - 0.25, 0.49)), ((cx + 0.01, 0.46), (cx + 0.24, 0.53))):
+        c.poly(leaf_outline(base, tip, 0.12), fill="#8CC152", line=INK, width=0.012)
+        c.line(smooth([base, ((base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2 + 0.012), tip])[:-3],
+               colour="#5E8F3A", width=0.008)
 
 
 @asset("leaf", "Window", 0.4, 0.4, WALL_PPU)
 def leaf(c):
     """White, so each leaf takes the tint it is given. Shown at its natural size and scaled."""
-    c.poly([(0.04, 0.2), (0.14, 0.32), (0.3, 0.34), (0.37, 0.2), (0.3, 0.07), (0.14, 0.08)],
-           fill="#FFFFFF", line=INK, width=0.014)
-    c.line([(0.06, 0.2), (0.33, 0.21)], colour=mix("#FFFFFF", INK, 0.35), width=0.012)
+    c.poly(leaf_outline((0.04, 0.19), (0.37, 0.22), 0.25), fill="#FFFFFF", line=INK, width=0.014)
+    c.line(smooth([(0.06, 0.19), (0.2, 0.215), (0.32, 0.215)]), colour=mix("#FFFFFF", INK, 0.35), width=0.012)
 
 
 @asset("towel_rail", "Decor", 1.2, 0.12, PROP_PPU, mode="slice", border=0.06)
@@ -765,15 +769,17 @@ def sputter(c):
 
 @asset("flame", "Hazards", 0.5, hazard("Burner_1")["y1"] - hazard("Burner_1")["y0"], PROP_PPU)
 def flame(c):
+    """A sheet of fire off the burner. Its sides flicker well inside the picture, so the
+    softening is not cut off by the picture's edge."""
     w, h = c.w, c.h
-    pts = [(0.02, 0.0)]
+    pts = [(0.06, 0.0)]
     for k in range(9):
         t = k / 8
-        pts.append((0.02 + 0.03 * math.sin(k * 1.7), t * h * 0.85))
-    pts += [(w * 0.35, h * 0.92), (w * 0.5, h), (w * 0.62, h * 0.9)]
+        pts.append((0.075 + 0.025 * math.sin(k * 1.7), t * h * 0.85))
+    pts += [(w * 0.35, h * 0.92), (w * 0.5, h - 0.03), (w * 0.62, h * 0.9)]
     for k in range(8, -1, -1):
         t = k / 8
-        pts.append((w - 0.02 - 0.03 * math.sin(k * 1.3 + 1), t * h * 0.85))
+        pts.append((w - 0.075 - 0.025 * math.sin(k * 1.3 + 1), t * h * 0.85))
     c.poly(pts, fill=(255, 122, 46, 210), line=None)
     c.poly([(0.1, 0.0), (w - 0.1, 0.0), (w * 0.62, h * 0.7), (w * 0.5, h * 0.82), (w * 0.38, h * 0.66)],
            fill=(255, 211, 77, 230), line=None)
@@ -797,10 +803,13 @@ def drip_fall(c):
 
 @asset("splash", "Hazards", 0.5, 0.16, PROP_PPU)
 def splash(c):
-    for x, hgt, lean in ((0.08, 0.1, -0.04), (0.18, 0.15, -0.02), (0.32, 0.15, 0.02), (0.42, 0.1, 0.04)):
-        c.line([(x, 0.0), (x + lean, hgt)], colour=WATER, width=0.025)
-        c.ellipse(x + lean - 0.018, hgt - 0.01, x + lean + 0.018, hgt + 0.025, fill=WATER, line=None)
-    c.rect(0.02, 0.0, c.w - 0.02, 0.04, fill=WATER, line=None, r=0.02)
+    """The drop landing: a little puddle, and a crown of water thrown up and out, each jet
+    curving away and ending in a drop."""
+    c.ellipse(0.04, 0.0, c.w - 0.04, 0.045, fill=WATER, line=None)
+    for x, hgt, lean in ((0.12, 0.09, -0.07), (0.2, 0.12, -0.03), (0.3, 0.12, 0.03), (0.38, 0.09, 0.07)):
+        jet = smooth([(x, 0.02), (x + lean * 0.3, hgt * 0.65), (x + lean, hgt)])
+        c.line(jet, colour=WATER, width=0.018)
+        c.ellipse(x + lean - 0.016, hgt - 0.006, x + lean + 0.016, hgt + 0.026, fill=WATER, line=None)
 
 
 @asset("water", "Hazards", 2.0, hazard("SinkWater")["y1"] - hazard("SinkWater")["y0"], PROP_PPU, mode="tile")

@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import layout  # noqa: E402
-from levelkit.art import INK, Pictures, mix  # noqa: E402
+from levelkit.art import INK, Pictures, leaf_outline, mix, smooth  # noqa: E402
 
 PICTURES = Pictures("Assets/Art/Street", "pepper-street-art:")
 ASSETS = PICTURES.assets
@@ -58,7 +58,7 @@ def hazard(name):
 
 
 # --- Tinted and shared --------------------------------------------------------------------
-@asset("plain", "Street", 0.25, 0.25, 64)
+@asset("plain", "Street", 0.25, 0.25, 64, grain=False)   # stretched far: no grain
 def plain(c):
     """Flat white, tinted in the scene: the dark inside of the drain."""
     c.rect(0, 0, c.w, c.h, fill="#FFFFFF", line=None)
@@ -67,9 +67,8 @@ def plain(c):
 @asset("leaf", "Street", 0.4, 0.4, WALL_PPU)
 def leaf(c):
     """White, so each leaf takes the tint it is given. Shown at its natural size and scaled."""
-    c.poly([(0.04, 0.2), (0.14, 0.32), (0.3, 0.34), (0.37, 0.2), (0.3, 0.07), (0.14, 0.08)],
-           fill="#FFFFFF", line=INK, width=0.014)
-    c.line([(0.06, 0.2), (0.33, 0.21)], colour=mix("#FFFFFF", INK, 0.35), width=0.012)
+    c.poly(leaf_outline((0.04, 0.19), (0.37, 0.22), 0.25), fill="#FFFFFF", line=INK, width=0.014)
+    c.line(smooth([(0.06, 0.19), (0.2, 0.215), (0.32, 0.215)]), colour=mix("#FFFFFF", INK, 0.35), width=0.012)
 
 
 # --- The sky and the town behind ------------------------------------------------------------
@@ -147,12 +146,13 @@ def side_street(c):
            fill=(240, 232, 210, 120), line=None)
     for side in (-1, 1):
         near, far = (0.0 if side < 0 else w), vx + side * 0.6
-        # the pavement strip, then the house side, darkening as it recedes
+        # the house side, darkening as it recedes, then the pavement strip along its foot: the
+        # house reaches down under the strip, so nothing behind shows between them
+        top_near, top_far = h, vy + 1.4
+        c.poly([(near, -0.1), (far, vy - 0.45), (far, top_far), (near, top_near)],
+               fill=mix(BRICK, CITY_DARK, 0.45), line=None)
         c.poly([(near, 0), (near + side * -0.6, 0), (far - side * 0.25, vy - 0.4), (far, vy - 0.4)],
                fill=STONE_LIGHT, line=None)
-        top_near, top_far = h, vy + 1.4
-        c.poly([(near, 0.35), (far, vy - 0.3), (far, top_far), (near, top_near)],
-               fill=mix(BRICK, CITY_DARK, 0.45), line=None)
         # windows in rows, smaller toward the end of the street
         for i in range(6):
             t0, t1 = i / 6.5, (i + 0.55) / 6.5
@@ -663,12 +663,12 @@ def trouser_leg(c):
 
 @asset("shoe_shadow", "Hazards", 2.6, 0.3, PROP_PPU)
 def shoe_shadow(c):
-    c.ellipse(0.0, 0.0, c.w, c.h, fill=(40, 30, 50, 110), line=None)
-    c.ellipse(0.4, 0.05, c.w - 0.4, c.h - 0.05, fill=(40, 30, 50, 60), line=None)
-    c.soften(0.03)
+    """The shoe's shadow on the pavement, darkest under the sole, gone at the picture's edge."""
+    c.glow(c.w / 2, c.h / 2, c.w / 2, (40, 30, 50), 170, fall=0.7, squash=c.h / c.w)
 
 
 BIKE = hazard("BikeLane")
+POOL = 0.3      # how far under the road's edge a lamp's glow on the road reaches
 CAR = hazard("CarLane")
 LANE_H = BIKE["y1"] - BIKE["y0"]
 
@@ -684,17 +684,19 @@ def bike_wheel(c):
     c.line([(0.0, 0.0), (0.0, h)], colour=(255, 255, 255, 90), width=0.03)
 
 
-@asset("bike_tell", "Hazards", 1.6, 2.6, WALL_PPU)
+@asset("bike_tell", "Hazards", 1.6, 2.6 + POOL, WALL_PPU)
 def bike_tell(c):
     """The bell and the bike's lamp coming down the side street: a glow on the road, the lamp
-    above it, and the bell ringing over that - all low enough to be seen from the road."""
+    above it, and the bell ringing over that - all low enough to be seen from the road. The
+    picture reaches POOL under the road's edge, where the glow fades out."""
     w, h = c.w, c.h
-    lamp = 1.3
-    c.ellipse(0.1, 0.0, w - 0.1, 0.5, fill=(255, 235, 170, 150), line=None)
-    c.poly([(w / 2 - 0.15, lamp), (w / 2 + 0.15, lamp), (w - 0.1, 0.25), (0.1, 0.25)],
+    road = POOL
+    lamp = road + 1.3
+    c.poly([(w / 2 - 0.15, lamp), (w / 2 + 0.15, lamp), (w - 0.1, road + 0.25), (0.1, road + 0.25)],
            fill=(255, 235, 170, 70), line=None)
     c.ellipse(w / 2 - 0.2, lamp - 0.15, w / 2 + 0.2, lamp + 0.25, fill=WARM, line=INK, width=0.012)
     c.soften(0.02)
+    c.glow(w / 2, road + 0.05, w / 2 - 0.05, (255, 235, 170), 190, fall=0.8, squash=POOL / (w / 2 - 0.05))
     bell = h - 0.42
     for k, rr in enumerate((0.25, 0.4, 0.55)):
         c.line([(w / 2 - rr, bell - 0.1 - k * 0.1), (w / 2 - rr * 0.45, bell + 0.12)], colour="#FFF4D6", width=0.03)
@@ -724,22 +726,30 @@ def car_tyre(c):
     c.line([(0.12, 0.2), (0.12, h - 0.3)], colour=(255, 255, 255, 70), width=0.04)
 
 
-@asset("headlights", "Hazards", 3.2, 3.0, WALL_PPU)
+@asset("headlights", "Hazards", 3.2, 3.0 + POOL, WALL_PPU)
 def headlights(c):
-    """A car coming down the side street at dusk: two lamps, the road lit under them."""
-    w, h = c.w, c.h
-    c.ellipse(0.0, 0.0, w, 0.7, fill=(255, 240, 190, 120), line=None)
+    """A car coming down the side street at dusk: two lamps, the road lit under them. The
+    picture reaches POOL under the road's edge, where the lit road fades out."""
+    w, h, road = c.w, c.h, POOL
     for x in (0.7, w - 0.7):
-        c.ellipse(x - 0.6, 1.2, x + 0.6, 2.4, fill=(255, 240, 190, 110), line=None)
-        c.ellipse(x - 0.3, 1.5, x + 0.3, 2.1, fill="#FFF6D8", line=None)
+        c.ellipse(x - 0.6, road + 1.2, x + 0.6, road + 2.4, fill=(255, 240, 190, 110), line=None)
+        c.ellipse(x - 0.3, road + 1.5, x + 0.3, road + 2.1, fill="#FFF6D8", line=None)
     c.soften(0.05)
+    c.glow(w / 2, road + 0.2, w / 2 - 0.05, (255, 240, 190), 150, fall=0.8, squash=(POOL + 0.15) / (w / 2 - 0.05))
 
 
 @asset("car_shadow", "Hazards", 5.0, 1.2, WALL_PPU)
 def car_shadow(c):
-    """The car's underside sweeping over: dark, up where the zone ends."""
-    c.rect(0.0, 0.3, c.w, c.h, fill=(30, 28, 40, 200), line=None, r=0.2)
-    c.gradient(0.0, 0.0, c.w, 0.4, (30, 28, 40, 0), (30, 28, 40, 160))
+    """The car's underside sweeping over: dark, up where the zone ends. Its ends are rounded
+    and its lower edge fades, all well inside the picture, so the softening is never cut off by
+    the picture's sides; its top runs on off the picture, as the car does."""
+    dark, x0, x1, r = (30, 28, 40), 0.15, c.w - 0.15, 0.3
+
+    def body(md, cv):
+        md.rounded_rectangle(cv.box(x0, 0.0, x1, cv.h + r), radius=cv.px(r), fill=255)
+
+    c.gradient(x0, 0.3, x1, c.h, dark + (200,), dark + (200,), mask_shape=body)
+    c.gradient(x0, 0.0, x1, 0.3 - 1 / (c.ppu * 4), dark + (200,), dark + (0,), mask_shape=body)
     c.soften(0.03)
 
 

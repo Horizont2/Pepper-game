@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import layout  # noqa: E402
-from levelkit.art import INK, Pictures, mix  # noqa: E402
+from levelkit.art import INK, Pictures, mix, smooth  # noqa: E402
 
 PICTURES = Pictures("Assets/Art/Field", "pepper-field-art:")
 ASSETS = PICTURES.assets
@@ -61,7 +61,7 @@ def hazard(name):
 
 
 # --- Tinted and shared --------------------------------------------------------------------
-@asset("plain", "Field", 0.25, 0.25, 64)
+@asset("plain", "Field", 0.25, 0.25, 64, grain=False)   # stretched far: no grain
 def plain(c):
     """Flat white, tinted in the scene: the ditch's floor and its deep water."""
     c.rect(0, 0, c.w, c.h, fill="#FFFFFF", line=None)
@@ -69,10 +69,8 @@ def plain(c):
 
 @asset("firefly", "Field", 0.3, 0.3, WALL_PPU)
 def firefly(c):
-    """White, so each takes its tint: a bright point in a soft glow."""
-    c.ellipse(0.0, 0.0, c.w, c.h, fill=(255, 255, 255, 70), line=None)
-    c.ellipse(0.08, 0.08, c.w - 0.08, c.h - 0.08, fill=(255, 255, 255, 120), line=None)
-    c.soften(0.03)
+    """White, so each takes its tint: a bright point in a soft glow, gone at the picture's edge."""
+    c.glow(c.w / 2, c.h / 2, c.w / 2, "#FFFFFF", 150, fall=1.6)
     c.ellipse(0.12, 0.12, c.w - 0.12, c.h - 0.12, fill="#FFFFFF", line=None)
 
 
@@ -289,31 +287,37 @@ def truck_far(c):
 
 @asset("stone_wall", "Props", *solid_size("StoneWall"), PROP_PPU)
 def stone_wall(c):
-    """A dry-stone wall, moss on the top stones."""
+    """A dry-stone wall, moss on the top stones. Each row's joints are staggered, and its end
+    stones are whole ones, never a sliver cut off by the wall's end."""
     w, h = c.w, c.h
     rng = random.Random(31)
     rows = 3
     for r in range(rows):
         y0, y1 = h * r / rows, h * (r + 1) / rows
-        x = -rng.uniform(0, 0.2)
-        while x < w:
-            sw = rng.uniform(0.3, 0.55)
-            c.rect(max(0.01, x + 0.01), y0 + 0.01, min(w - 0.01, x + sw - 0.01), y1 - 0.01,
+        joints = [0.0]
+        x = rng.uniform(0.18, 0.45)
+        while x < w - 0.22:
+            joints.append(x)
+            x += rng.uniform(0.3, 0.55)
+        joints.append(w)
+        for a, b in zip(joints, joints[1:]):
+            c.rect(a + 0.01, y0 + 0.01, b - 0.01, y1 - 0.01,
                    fill=rng.choice((STONE, STONE_LIGHT, mix(STONE, STONE_DARK, 0.4))), line=INK, width=0.012,
                    r=0.06)
-            x += sw
     for _ in range(6):
-        x = rng.uniform(0.1, w - 0.3)
-        c.ellipse(x, h - 0.07, x + rng.uniform(0.15, 0.3), h + 0.0, fill=GRASS, line=None)
+        x = rng.uniform(0.1, w - 0.4)
+        c.ellipse(x, h - 0.085, x + rng.uniform(0.15, 0.3), h - 0.01, fill=GRASS, line=None)
 
 
 @asset("stump", "Props", *solid_size("Stump"), PROP_PPU)
 def stump(c):
+    """An old stump, its roots spreading in curves, the cut top pale with its rings."""
     w, h = c.w, c.h
-    c.poly([(0.02, 0.0), (0.12, 0.1), (0.12, h - 0.06), (w - 0.12, h - 0.06), (w - 0.12, 0.1), (w - 0.02, 0.0)],
-           fill=BARK, line=INK, width=0.016)
+    left = smooth([(0.02, 0.0), (0.08, 0.035), (0.12, 0.12), (0.11, h * 0.55), (0.125, h - 0.06)])
+    right = smooth([(w - 0.12, h - 0.06), (w - 0.115, h * 0.5), (w - 0.13, 0.13), (w - 0.07, 0.04), (w - 0.02, 0.0)])
+    c.poly(left + right, fill=BARK, line=INK, width=0.016)
     for x in (0.3, 0.5, 0.7):
-        c.line([(x, 0.08), (x + 0.02, h - 0.1)], colour=BARK_DARK, width=0.014)
+        c.line(smooth([(x, 0.08), (x + 0.025, h * 0.45), (x + 0.01, h - 0.1)]), colour=BARK_DARK, width=0.014)
     c.ellipse(0.1, h - 0.12, w - 0.1, h - 0.0, fill=WOOD_LIGHT, line=INK, width=0.014)
     c.ellipse(0.3, h - 0.09, w - 0.3, h - 0.03, fill=None, line=WOOD, width=0.01)
 
@@ -335,13 +339,18 @@ TREE = layout.TREE
 
 @asset("tree_trunk", "Props", TREE["trunk_x1"] - TREE["trunk_x0"] + 0.6, TREE["crown_y0"] + 1.6, WALL_PPU)
 def tree_trunk(c):
-    """The apple tree's trunk, its roots flaring into the field, up into the crown."""
+    """The apple tree's trunk, its roots flaring into the field in curves, a little bent and
+    knobbly on the way up into the crown."""
     w, h = c.w, c.h
     m = 0.3
-    c.poly([(0.0, 0.0), (m, 0.25), (m + 0.05, h), (w - m - 0.05, h), (w - m, 0.25), (w, 0.0)],
-           fill=BARK, line=INK, width=0.016)
-    for x in (m + 0.2, w / 2, w - m - 0.25):
-        c.line([(x, 0.3), (x + 0.05, h * 0.5), (x - 0.03, h)], colour=BARK_DARK, width=0.02)
+    left = smooth([(0.0, 0.0), (0.12, 0.05), (m - 0.04, 0.2), (m + 0.02, h * 0.3), (m - 0.03, h * 0.62),
+                   (m + 0.04, h * 0.85), (m + 0.05, h)])
+    right = smooth([(w - m - 0.05, h), (w - m - 0.02, h * 0.8), (w - m + 0.03, h * 0.5), (w - m - 0.01, h * 0.25),
+                    (w - m + 0.06, 0.14), (w - 0.14, 0.04), (w, 0.0)])
+    c.poly(left + right, fill=BARK, line=INK, width=0.016)
+    for x, bend in ((m + 0.2, 0.05), (w / 2, -0.04), (w - m - 0.25, 0.04)):
+        c.line(smooth([(x - bend, 0.2), (x + bend, h * 0.35), (x - bend * 0.5, h * 0.7), (x, h)]),
+               colour=BARK_DARK, width=0.02)
     c.ellipse(w / 2 - 0.08, h * 0.4, w / 2 + 0.1, h * 0.4 + 0.22, fill=BARK_DARK, line=INK, width=0.01)
 
 
@@ -377,12 +386,17 @@ def tree_crown(c):
 
 @asset("stepping_stone", "Props", *solid_size("SteppingStone"), PROP_PPU)
 def stepping_stone(c):
+    """A boulder standing up out of the ditch: bulging sides, rounded shoulders, a worn top
+    lit by the sky, and dark and wet where the water is."""
     w, h = c.w, c.h
-    c.poly([(0.0, 0.0), (0.06, h - 0.15), (0.2, h - 0.02), (w - 0.2, h - 0.02), (w - 0.05, h - 0.18), (w, 0.0)],
-           fill=STONE, line=INK, width=0.016)
-    c.rect(0.1, h - 0.1, w - 0.15, h - 0.05, fill=STONE_LIGHT, line=None, r=0.02)
-    c.gradient(0.02, 0.0, w - 0.02, h * 0.6, (60, 80, 100, 150), (60, 80, 100, 0))
-    c.ellipse(0.2, h - 0.08, 0.45, h + 0.0, fill=GRASS, line=None)
+    pts = smooth([(0.0, 0.0), (0.035, h * 0.35), (0.03, h * 0.62), (0.08, h - 0.1), (0.2, h - 0.015),
+                  (w * 0.55, h), (w - 0.18, h - 0.03), (w - 0.06, h - 0.16), (w - 0.03, h * 0.5), (w, 0.0)])
+    c.poly(pts, fill=STONE, line=INK, width=0.016)
+    c.line(smooth([(0.13, h - 0.08), (0.3, h - 0.045), (w * 0.55, h - 0.04), (w - 0.2, h - 0.075)]),
+           colour=STONE_LIGHT, width=0.035)
+    c.gradient(0.0, 0.0, w, h * 0.6, (60, 80, 100, 150), (60, 80, 100, 0),
+               mask_shape=lambda md, cv: md.polygon([cv.p(x, y) for x, y in pts], fill=255))
+    c.ellipse(0.2, h - 0.085, 0.45, h - 0.01, fill=GRASS, line=None)
 
 
 @asset("ditch_water", "Hazards", 1.2, 0.9, PROP_PPU, mode="tile")

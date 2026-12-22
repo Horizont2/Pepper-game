@@ -231,7 +231,7 @@ def bike_looks(root, h):
     """The bike's lamp and bell coming down the side street, its wheels crossing edge-on, the
     spray they flick up."""
     cx, road = (h["x0"] + h["x1"]) / 2, h["y0"]
-    tell = art_node("Bell", root, "bike_tell", cx - 0.8, cx + 0.8, road, road + 2.6, ORDER["hazards"])
+    tell = art_node("Bell", root, "bike_tell", cx - 0.8, cx + 0.8, road - draw_art.POOL, road + 2.6, ORDER["hazards"])
     wheel = art_node("Wheel", root, "bike_wheel", h["x0"] - 0.05, h["x1"] + 0.05, road, h["y1"], ORDER["hazards"])
     spray = art_node("Spray", root, "spray", cx - 0.8, cx + 0.8, road, road + 0.8, ORDER["hazards"])
     return {"bell": (tell, 0.01), "front": (wheel, 0), "between": (spray, 0), "back": (wheel, 0),
@@ -242,7 +242,7 @@ def car_looks(root, h):
     """Headlights growing down the side street, the tyres crossing, the car's dark underside
     passing over between them, and its exhaust hanging after."""
     cx, road = (h["x0"] + h["x1"]) / 2, h["y0"]
-    lights = art_node("Headlights", root, "headlights", cx - 1.6, cx + 1.6, road, road + 3.0, ORDER["hazards"])
+    lights = art_node("Headlights", root, "headlights", cx - 1.6, cx + 1.6, road - draw_art.POOL, road + 3.0, ORDER["hazards"])
     tyre = art_node("Tyre", root, "car_tyre", h["x0"] - 0.05, h["x1"] + 0.05, road, h["y1"], ORDER["hazards"])
     # The car's body is far taller than the screen: between the tyres, its underside fills
     # the view from just over the Pepper's head

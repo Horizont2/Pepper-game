@@ -333,11 +333,17 @@ kitchen's own.
 
 ![The kitchen with its art](img/level1-art.png)
 
-`Tools/level1/draw_art.py` draws the kitchen's 56 pictures into `Assets/Art/Kitchen` (`Room`,
+`Tools/level1/draw_art.py` draws the kitchen's 59 pictures into `Assets/Art/Kitchen` (`Room`,
 `Wall`, `Decor`, `Window`, `Props`, `Hazards`) in the look of the style mock: flat shapes, the ink
-outline, a lit top edge, the palette above. Each prop is drawn at the size of its box in
-`layout.py`; counters, the stove, the tiles, the cabinets, the steel and the water are tiles that
-repeat. A run writes the same files every time, so a re-run with no drawing changed changes nothing.
+outline, a lit top edge, the palette above. Every level draws with `Tools/levelkit/art.py`, which
+keeps the pictures from looking built out of perfect rectangles: an outline wanders a little off
+straight, its weight wanders along the way and it is heavier underneath, organic shapes are curves
+through a few points (`smooth`, `leaf_outline`), and a faint grain of paint lies over every picture
+but the nine-sliced frames and the plain white square that is stretched over walls. Near a
+picture's edges the wobble dies away and the grain wraps, so tiles still meet without a seam. Each
+prop is drawn at the size of its box in `layout.py`; counters, the stove, the tiles, the cabinets,
+the steel and the water are tiles that repeat. A run writes the same files every time, so a re-run
+with no drawing changed changes nothing.
 
 | Group | Pictures | ✅ |
 |---|---|---|
